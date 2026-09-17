@@ -16,6 +16,7 @@ Library             RequestsLibrary
 Library             ../resources/asn1utils.py
 Library             ../resources/cryptoutils.py
 Library             ../resources/httputils.py
+Library             ../resources/netutils.py
 Library             ../resources/cmputils.py
 Library             ../resources/utils.py
 Library             ../resources/certutils.py
@@ -643,7 +644,8 @@ Exchange PKIMessage
     ...                ---------
     ...                - `request_pki_message` (PKIMessage): The PKIMessage to send.
     ...                - `url` (str): The URL of the CA or RA server to send the PKIMessage to. Defaults to
-    ...                  `CA_CMP_URL`.
+    ...                  `CA_CMP_URL`. A target without an `http` scheme, such as `127.0.0.1:829`, is assumed
+    ...                  to use TCP transport; `pkibody_type` and `APPEND_PKIBODY_URL_SUFFIX` will be ignored.
     ...                - `pkibody_type` (str): Overwrites the PKIBody type appended to the URL when
     ...                  body-type appending is enabled. Defaults to `None`, which means the type is
     ...                  extracted automatically from `request_pki_message`.
@@ -662,20 +664,25 @@ Exchange PKIMessage
     ...                | ${response_pki_message}= | Exchange PKIMessage | ${request_pki_message} | cr |
     ...                | ${response_pki_message}= | Exchange PKIMessage | ${request_pki_message} | add_pkibody_prefix=${False} |
     ...
-    [Tags]    exchange    http
+    [Tags]    exchange
     [Arguments]    ${request_pki_message}    ${url}=${CA_CMP_URL}    ${pkibody_type}=${None}    ${add_pkibody_prefix}=${APPEND_PKIBODY_URL_SUFFIX}  # robocop: off=ARG01
-    VAR    ${effective_url}=    ${url}
-    IF    '${pkibody_type}' != '${None}'
-        VAR    ${effective_url}=    ${url}/${pkibody_type}
-    ELSE IF    ${APPEND_PKIBODY_URL_SUFFIX}
-        ${body_name}=    Get Cmp Message Type    ${request_pki_message}
-        VAR    ${effective_url}=    ${url}/${body_name}
-    END
     ${encoded_request}=    Encode To Der    ${request_pki_message}
     Log Base64    ${encoded_request}
-    ${response}=    Exchange Data With CA    ${encoded_request}    ${effective_url}
-    Log Base64    ${response.content}
-    ${response_pki_message}=    Parse PKIMessage    ${response.content}
+    IF    '${url}'.startswith('http')
+        VAR    ${effective_url}=    ${url}
+        IF    '${pkibody_type}' != '${None}'
+            VAR    ${effective_url}=    ${url}/${pkibody_type}
+        ELSE IF    ${APPEND_PKIBODY_URL_SUFFIX}
+            ${body_name}=    Get Cmp Message Type    ${request_pki_message}
+            VAR    ${effective_url}=    ${url}/${body_name}
+        END
+        ${response}=    Exchange Data With CA    ${encoded_request}    ${effective_url}
+        VAR    ${response_bytes}=    ${response.content}
+    ELSE
+        ${response_bytes}=    Exchange Data With CA Over TCP    ${encoded_request}    ${url}
+    END
+    Log Base64    ${response_bytes}
+    ${response_pki_message}=    Parse PKIMessage    ${response_bytes}
     Collect Nonce From PKIMessage    ${response_pki_message}
     RETURN    ${response_pki_message}
 
