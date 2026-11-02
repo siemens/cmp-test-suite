@@ -655,7 +655,7 @@ CA MUST Reject PKIMessage With MAC Based protectionAlg But No Protection Value
     ...    sender=${SENDER}
     ...    recipient=${RECIPIENT}
     ...    implicit_confirm=${False}
-    ...    for_mac=${SUPPORT_DIRECTORY_CHOICE_FOR_MAC_PROTECTION}
+    ...    for_mac=True
     ${patched_protected_p10cr}=    Patch ProtectionAlg    ${p10cr}    protection=${DEFAULT_MAC_ALGORITHM}
     ${response}=    Exchange PKIMessage    ${patched_protected_p10cr}
     PKIMessage Body Type Must Be    ${response}    error
