@@ -445,7 +445,7 @@ CA MUST Reject Revive Request With Invalid Subject
     [Documentation]    A revive request is a revocation request with the `removeFromCRL` reason. It MUST contain
     ...    the `issuer` and `serialNumber` fields inside the `CertTemplate`. If the `subject` field is
     ...    provided as additional information, it MUST match the subject of the certificate being revived.
-    ...    We send a revive request with an invalid sender inside the CertTemplate.
+    ...    We send a revive request with an invalid subject inside the CertTemplate.
     ...    The CA MUST reject the request and may respond with the optional failInfo `badCertId`.
     ...    RFC 9483 does not define revive requests, so this test is skipped with LWCMP enabled.
     [Tags]    add-info    certTemplate    negative    revive
@@ -539,12 +539,11 @@ CA MUST Reject Valid Key Update Request With Already Revoked Certificate
     PKIStatusInfo Failinfo Bit Must Be    ${response}    failinfo=certRevoked    exclusive=True
 
 CA MUST Accept A Revocation Revive From Trusted PKI Management Entity
-    [Documentation]    A PKI management entity may request the revival of a
-    ...    previously revoked certificate on behalf of another PKI entity by sending a revocation request
-    ...    with the `removeFromCRL` `CRLReason`, signed using its CMP protection key. We send a revive request
-    ...    from a trusted PKI management entity. If allowed by policy, the CA MUST accept the request and
-    ...    and revive the certificate. If not allowed, the CA MUST reject the request and may respond with
-    ...    the optional failinfo `certRevoked`.
+    [Documentation]    A PKI management entity may request the revival of a previously revoked certificate on behalf
+    ...    of another PKI entity by sending a revocation request with the `removeFromCRL` `CRLReason`, signed
+    ...    using its CMP protection key. We send a revive request from a trusted PKI management entity. If
+    ...    allowed by policy, the CA MUST accept the request and revive the certificate. If not allowed, the CA
+    ...    MUST reject the request and may respond with the optional failinfo `certRevoked`.
     ...    RFC 9483 does not define revive requests, so this test is skipped with LWCMP enabled.
     [Tags]    policy-dependent    positive    revive    trust
     Skip If    ${LWCMP}    Skipped because RFC 9483 does not define revive requests.
