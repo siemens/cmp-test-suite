@@ -151,3 +151,34 @@ jobs:
       - name: Pyright check
         run: pyright
     continue-on-error: true
+
+
+# Run tests against the Mock CA, to exercise the RF keywords and catch issues missed by robocop.
+  mock_ca_selftest:
+    needs: prepare_env
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ needs.prepare_env.outputs.image_url }}
+      env:
+        OQS_INSTALL_PATH: "/root/_oqs"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # `verbose-tests` are excluded, since they take time, while calling the same keywords with
+      # different parameters; this doesn't provide new information about bugs in the keywords themselves
+      - name: Dry-run the Robot Framework suites
+        run: |
+          python3 -m robot --dryrun --exclude verbose-tests --pythonpath=./ \
+            --outputdir=reports/dryrun --variable environment:mock_ca \
+            tests tests_mock_ca tests_pq_and_hybrid
+
+      - name: Run the suite against the Mock CA
+        run: python3 scripts/docker_entrypoint.py --selftest
+
+      - name: Upload the Robot Framework reports and the Mock CA log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-logs
+          path: reports
