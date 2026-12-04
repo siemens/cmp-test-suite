@@ -122,12 +122,6 @@ def validate_get_ca_certs(  # noqa D417 undocumented-param
     """
     validate_general_response(pki_message, expected_size=expected_size)
     genp_content: rfc9480.GenRepContent = pki_message["body"][pki_message["body"].getName()]
-    if len(genp_content) != expected_size:
-        logging.info("General Response: \n%s", genp_content.prettyPrint())
-
-        logging.info("Expected to get exactly one Response message but got: %s", len(genp_content))
-        return None
-
     value = cmputils.get_value_from_seq_of_info_value_field(genp_content, oid=rfc9480.id_it_caCerts)
     if value is None:
         logging.info("General Response: \n%s", genp_content.prettyPrint())
@@ -376,7 +370,8 @@ def _validate_id_reg_ctrl_alg_id(value: bytes) -> None:
         raise ValueError("The decoding of `AlgIdCtrl` structure had a remainder!")
 
     if alg_id["algorithm"] in {rfc9481.id_Ed448, rfc9481.id_Ed25519}:
-        if not alg_id["parameters"].isValue:
+        # RFC 8410 Section 3: the parameters MUST be absent.
+        if alg_id["parameters"].isValue:
             raise ValueError("The parameters field for `Ed448` and `Ed25519` must be absent.")
 
     elif alg_id["algorithm"] == rfc9481.rsaEncryption:
@@ -470,7 +465,7 @@ def validate_get_certificate_request_template(  # noqa D417 undocumented-param
         logging.info("General Response: \n%s", genp_content.prettyPrint())
 
         raise ValueError(
-            "The Server response did not contain the oid for `id-it-caCerts` as of Section 4.3.4 specified!"
+            "The Server response did not contain the oid for `id-it-certReqTemplate` as of Section 4.3.3 specified!"
         )
 
     if not value.isValue:
@@ -796,7 +791,7 @@ def validate_current_crl(pki_message: PKIMessageTMP, expected_size: Strint = 1):
     """Validate the presence and structure of the `id-it-currentCRL` in a `PKIMessage`.
 
     Checks if the provided PKIMessage contains the 'id-it-currentCRL' value, as specified in
-    Rfc 9483, Section 4.3.1. It first verifies that the PKIMessage is a valid general response (`genp`) using
+    RFC 9483, Section 4.3.4. It first verifies that the PKIMessage is a valid general response (`genp`)
     and then it checks for the presence of the `id-it-currentCRL` OID in the response
     content. If found, it ensures that the `CurrentCRLValue` structure is valid.
 
@@ -824,7 +819,7 @@ def validate_current_crl(pki_message: PKIMessageTMP, expected_size: Strint = 1):
     val = cmputils.get_value_from_seq_of_info_value_field(genp_content, oid=rfc9480.id_it_currentCRL)
     if val is None:
         logging.info("General Response: \n%s", genp_content.prettyPrint())
-        raise ValueError("The CA did not contain the oid for `id-it-currentCRL` as Section 4.3.1 specified!")
+        raise ValueError("The CA did not contain the oid for `id-it-currentCRL` as Section 4.3.4 specified!")
 
     crl_list, rest = decoder.decode(val, rfc9480.CurrentCRLValue())
     if rest != b"":
@@ -861,6 +856,10 @@ def validate_general_response(  # noqa D417 undocumented-param
     genp_content: rfc9480.GenRepContent = pki_message["body"][body_name]
     if len(genp_content) != int(expected_size):
         logging.info("General Response: \n%s", genp_content.prettyPrint())
+        raise ValueError(
+            f"Expected the general response to contain {expected_size} `InfoTypeAndValue` element(s), "
+            f"but got {len(genp_content)}."
+        )
 
 
 # TODO maybe change to MUST prepare crl_update_retrieval by the user before hand.

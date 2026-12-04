@@ -16,8 +16,10 @@ when necessary (e.g., run all tests with a custom configuration).
 import argparse
 import logging
 import os
+import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
@@ -105,6 +107,42 @@ def start_mock_ca(
         return None
 
 
+def wait_for_mock_ca(port: int) -> bool:
+    """Wait until the Mock CA answers on the port and is ready to handle our requests."""
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            return True
+        except OSError:
+            time.sleep(1)
+    return False
+
+
+def run_selftest(port: int= 5000 ) -> int:
+    """Start the Mock CA and run the tests against it + capture report."""
+    reports = Path("reports")
+    reports.mkdir(exist_ok=True)
+    command = [
+        sys.executable, "-m", "robot", "--pythonpath=./", f"--outputdir={reports / 'mock-ca'}",
+        "--exclude", "verbose-tests", "--variable", "environment:mock_ca", "tests_mock_ca",
+    ]
+    ca_command = [
+        sys.executable, "mock_ca/ca_handler.py", "--host", "127.0.0.1", "--port", str(port),
+    ]
+    log.info("Starting Mock CA for the self-test: %s", " ".join(ca_command))
+    with open(reports / "mock-ca.log", "wb") as ca_log, subprocess.Popen(
+        ca_command, stdout=ca_log, stderr=ca_log
+    ) as mock_ca:
+        try:
+            if not wait_for_mock_ca(port=port):
+                log.error("The Mock CA did not answer within 30s, see %s", reports / "mock-ca.log")
+                return 1
+            return subprocess.run(command, check=False).returncode
+        finally:
+            mock_ca.terminate()
+
+
 class CustomConfigAction(argparse.Action):
     """
     Custom argparse action to handle the --customconfig argument.
@@ -171,6 +209,11 @@ def prepare_parser():
         type=int,
         metavar="PORT",
         help="Start the Mock CA server on the given port",
+    )
+    group.add_argument(
+        "--selftest",
+        action="store_true",
+        help="Run the tests against a Mock CA started by this script",
     )
     parser.add_argument("--tags", help="Run only tests with the given tags", type=str, nargs="+", default=[])
     parser.add_argument(
@@ -242,6 +285,9 @@ def main():
         if result is None:
             sys.exit(1)
         return
+
+    if args.selftest:
+        sys.exit(run_selftest())
 
     verify_report_directory(args.ephemeral, args.smoke, args.verbose)
 
