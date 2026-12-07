@@ -406,11 +406,10 @@ CA MUST Reject PKIMessage If transactionId Is Already In Use
     ${ir}=    Build Ir From CSR
     ...    ${csr}
     ...    ${key}
-    ...    exclude_fields=transactionID,sender,senderKID
+    ...    exclude_fields=sender,senderKID
     ...    sender=${SENDER}
     ...    recipient=${RECIPIENT}
     ...    implicit_confirm=${False}
-    ${ir}=    Patch TransactionID    ${ir}
     ${tx_id}=    Get Asn1 Value As Bytes    ${ir}    header.transactionID
     ${ir}=    Protect PKIMessage
     ...    pki_message=${ir}
