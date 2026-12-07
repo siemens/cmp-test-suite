@@ -137,7 +137,7 @@ def validate_get_ca_certs(  # noqa D417 undocumented-param
     if not value.isValue:
         if must_be_present:
             raise ValueError("The Server's response did not contain CA certificates.")
-        logging.info("The Server's response did not contain CA certificates.")
+        logging.info("The `caCerts` value was not present and is not required to be present.")
         return None
 
     try:
@@ -481,7 +481,7 @@ def validate_get_certificate_request_template(  # noqa D417 undocumented-param
     if not value.isValue:
         if must_be_present:
             raise ValueError("The CertReqTemplate Response did not contain a value.")
-        logging.info("No Requirements are available")
+        logging.info("The `CertReqTemplate` value was not present and is not required to be present.")
         return
 
     cert_req_temp, rest = decoder.decode(value, asn1Spec=rfc9480.CertReqTemplateValue())
