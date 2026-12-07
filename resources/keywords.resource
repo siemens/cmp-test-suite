@@ -1382,9 +1382,9 @@ PKIStatusInfo failinfo Bit Must Be
     IF    not ${result}
         IF    ${FAILINFO_MUST_BE_CORRECT}
             ${_}=   Display PKIStatusInfo   ${status}
-            Fail   The failInfo bit was not set correctly.
+            Fail   The failInfo bit was not set correctly or absent.
         ELSE
-            LOG   The failInfo bit was not set correctly.
+            LOG   The failInfo bit was not set correctly or absent.
             ${_}=   Display PKIStatusInfo   ${status}
         END
     END
