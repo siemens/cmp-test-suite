@@ -344,7 +344,6 @@ CA MUST Reject MAC Based Protected PKIMessage Without SenderKID
     [Tags]    mac    negative    rfc9483-header    senderKID    minimal
     ${p10cr}=    Build P10cr From CSR
     ...    ${EXP_CSR}
-    ...    sender=${SENDER}
     ...    recipient=${RECIPIENT}
     ...    exclude_fields=sender,senderKID
     ${p10cr}=    Patch Sender    ${p10cr}    sender_name=${SENDER}
