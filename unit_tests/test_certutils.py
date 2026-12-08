@@ -3,8 +3,20 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import unittest
+from unittest.mock import Mock, patch
 
-from resources.certutils import parse_certificate, validate_certificate_openssl, validate_certificate_pkilint
+from pyasn1_alt_modules import rfc5280
+
+from pq_logic.keys.abstract_pq import PQSignaturePublicKey
+from pq_logic.keys.abstract_wrapper_keys import KEMPublicKey
+from pq_logic.keys.composite_sig import CompositeSigPublicKey
+from resources.asn1utils import asn1_names_to_bitstring
+from resources.certutils import (
+    parse_certificate,
+    validate_certificate_openssl,
+    validate_certificate_pkilint,
+    validate_migration_certificate_key_usage,
+)
 from resources.utils import load_and_decode_pem_file
 
 
@@ -31,3 +43,51 @@ class TestCertUtils(unittest.TestCase):
 
         with self.assertRaises(Exception):
             validate_certificate_openssl(raw)
+
+    def _validate_migration_usage(self, public_key, usage: str) -> None:
+        """Validate a mocked certificate with the given public-key type and usage."""
+        key_usage = asn1_names_to_bitstring(rfc5280.KeyUsage, usage)
+        with (
+            patch("resources.certutils.load_public_key_from_cert", return_value=public_key),
+            patch(
+                "resources.certutils.certextractutils.get_field_from_certificate",
+                return_value=key_usage,
+            ),
+        ):
+            validate_migration_certificate_key_usage(Mock())
+
+    def test_migration_valid_pq_signature_key_usage(self):
+        """A PQ signature key with digitalSignature usage must not fall through to unsupported."""
+        public_key = Mock(spec=PQSignaturePublicKey)
+        public_key.name = "ml-dsa-65"
+        self.assertIsInstance(public_key, PQSignaturePublicKey)
+        self._validate_migration_usage(public_key, "digitalSignature")
+
+    def test_migration_valid_composite_signature_key_usage(self):
+        """A composite signature key with digitalSignature usage must be accepted."""
+        public_key = Mock(spec=CompositeSigPublicKey)
+        public_key.name = "composite-sig"
+        self.assertIsInstance(public_key, CompositeSigPublicKey)
+        self._validate_migration_usage(public_key, "digitalSignature")
+
+    def test_migration_rejects_invalid_signature_key_usage(self):
+        """Both supported signature-key families must retain their negative usage check."""
+        for key_type in (PQSignaturePublicKey, CompositeSigPublicKey):
+            with self.subTest(key_type=key_type.__name__):
+                public_key = Mock(spec=key_type)
+                public_key.name = "test-signature"
+                with self.assertRaisesRegex(ValueError, "post-quantum"):
+                    self._validate_migration_usage(public_key, "keyEncipherment")
+
+    def test_migration_kem_key_usage_is_unchanged(self):
+        """KEM keys must accept only keyEncipherment after the signature branch is joined."""
+        public_key = Mock(spec=KEMPublicKey)
+        self.assertIsInstance(public_key, KEMPublicKey)
+        self._validate_migration_usage(public_key, "keyEncipherment")
+        with self.assertRaisesRegex(ValueError, "ML-KEM keyUsage"):
+            self._validate_migration_usage(public_key, "digitalSignature")
+
+    def test_migration_rejects_unsupported_public_key_type(self):
+        """An object outside both supported families must still raise the unsupported-type error."""
+        with self.assertRaisesRegex(ValueError, "Unsupported public key type"):
+            self._validate_migration_usage(object(), "digitalSignature")
