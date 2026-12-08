@@ -448,7 +448,7 @@ def _extract_kari_content_enc_key(
         raise ValueError("A certificate must be provided for `kari`.")
 
     content_encryption_key = compute_key_agreement_mechanism(
-        ee_private_key=ee_key,  # type: ignore
+        ee_private_key=ee_key,
         cmp_protection_cert=kari_cert,
         **params,
     )

@@ -1320,7 +1320,7 @@ def prepare_enc_key_for_popo(  # noqa D417 undocumented-param
         )
 
     else:
-        recip_info = parse_recip_info(recip_info)  # type: ignore
+        recip_info = parse_recip_info(recip_info)
 
     if version is None and recip_info:
         version = 0 if recip_info.getName() in ["ori", "pwri"] else 2

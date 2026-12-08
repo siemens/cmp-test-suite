@@ -558,7 +558,7 @@ def sign_crl_catalyst(  # noqa: D417 Missing a parameter in the Docstring
         crl["tbsCertList"]["crlExtensions"].append(extn)
         if include_alt_public_key:
             extn = prepare_subject_alt_public_key_info_extn(
-                key=alt_private_key.public_key(),  # type: ignore
+                key=alt_private_key.public_key(),
                 critical=critical,
             )
             crl["tbsCertList"]["crlExtensions"].append(extn)

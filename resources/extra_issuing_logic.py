@@ -430,7 +430,7 @@ def _may_get_kari_public_key(
         if pki_message["extraCerts"][1].isValue:
             tmp = pki_message["extraCerts"][1]
             loaded_key = keyutils.load_public_key_from_spki(
-                tmp["tbsCertificate"]["subjectPublicKeyInfo"]  # type: ignore
+                tmp["tbsCertificate"]["subjectPublicKeyInfo"]
             )
             if type(loaded_key) is type(ee_key.public_key()):
                 return loaded_key  # type: ignore
@@ -514,7 +514,7 @@ def process_pkimessage_with_popdecc(  # noqa D417 undocumented-param
 
     """
     if isinstance(pki_message, bytes):
-        pki_message = cmputils.parse_pkimessage(pki_message)  # type: ignore
+        pki_message = cmputils.parse_pkimessage(pki_message)
 
     if not pki_message["body"].getName() == "popdecc":
         raise ValueError("Expected `popdecc` in the PKIMessage body.")
@@ -524,7 +524,7 @@ def process_pkimessage_with_popdecc(  # noqa D417 undocumented-param
 
     popdecc = pki_message["body"]["popdecc"]
     challenge = popdecc[int(challenge_index)]
-    validate_popdecc_version(pki_message)  # type: ignore
+    validate_popdecc_version(pki_message)
 
     if expected_version is not None:
         if expected_version == 3 and not challenge["encryptedRand"].isValue:
@@ -535,7 +535,7 @@ def process_pkimessage_with_popdecc(  # noqa D417 undocumented-param
     if challenge["encryptedRand"].isValue:
         rand = _process_encrypted_rand(
             env_data=challenge["encryptedRand"],
-            pki_message=pki_message,  # type: ignore
+            pki_message=pki_message,
             password=password,
             ee_key=ee_key,
             recip_index=int(recip_index),
@@ -546,7 +546,7 @@ def process_pkimessage_with_popdecc(  # noqa D417 undocumented-param
 
     else:
         ca_pub_key = _may_get_kari_public_key(
-            ee_key=ee_key,  # type: ignore
+            ee_key=ee_key,
             kari_cert=kwargs.get("kari_cert"),
             pki_message=pki_message,
         )
@@ -911,7 +911,7 @@ def get_enc_cert_from_pkimessage(  # noqa D417 undocumented-param
 
     except pyasn1.error.PyAsn1Error:
         raise ValueError(  # pylint: disable=raise-missing-from
-            f"The decrypted certificate was not decoded-able: {data.hex()}"  # type: ignore
+            f"The decrypted certificate was not decoded-able: {data.hex()}"
         )
 
     return cert

@@ -98,7 +98,7 @@ class IssuingCertAndKeys:
         if self.kga_cert_chain is not None:
             if not isinstance(self.kga_cert_chain, list):
                 self.kga_cert_chain = build_cert_chain_from_dir(
-                    self.kga_cert_chain,  # type: ignore
+                    self.kga_cert_chain,
                     cert_chain_dir="data/unittest",
                     root_dir="data/trustanchors",
                     must_be_complete=True,
@@ -258,7 +258,7 @@ class IssuingCertAndKeys:
             cmp_prot_cert=cmp_prot_cert,
             cmp_prot_key=cmp_prot_key,
             cmp_prot_key_alt=cmp_prot_key_alt,
-            pre_shared_secret=data.get("pre_shared_secret", "SiemensIT"),  # type: ignore
+            pre_shared_secret=data.get("pre_shared_secret", "SiemensIT"),
             kga_cert_chain=kga_cert_chain,
             kga_key=kga_key,
             hybrid_kem_cert=hybrid_kem_cert,
@@ -295,11 +295,11 @@ class NonSigningKeyCertsAndKeys:
         _ecc_cert, ecc_key = _load_cert_and_key(data, "ecc_cert", "ecc_key", key_pwd_field="ecc_key_pwd")
 
         obj = cls(
-            x25519_cert=_x25519_cert,  # type: ignore
+            x25519_cert=_x25519_cert,
             x25519_key=x25519_key,  # type: ignore
-            x448_cert=_x448_cert,  # type: ignore
+            x448_cert=_x448_cert,
             x448_key=x448_key,  # type: ignore
-            ecc_cert=_ecc_cert,  # type: ignore
+            ecc_cert=_ecc_cert,
             ecc_key=ecc_key,  # type: ignore
         )
         obj.validate()

@@ -1732,7 +1732,7 @@ def process_encrypted_key(
             expected_raw_data=True,
             for_pop=False,
             kem_cert=kwargs.get("kem_cert"),  # type: ignore
-            hybrid_kem_cert=kwargs.get("hybrid_kem_cert"),  # type: ignore
+            hybrid_kem_cert=kwargs.get("hybrid_kem_cert"),
             kem_key=ca_kem_key,
             hybrid_key=ca_hybrid_kem_key,
         )
@@ -2107,7 +2107,7 @@ def respond_to_cert_req_msg(  # noqa: D417 Missing argument descriptions in the 
             ca_cert=ca_cert,
             hybrid_kem_key=hybrid_kem_key,
             hash_alg=hash_alg,
-            extensions=extensions,  # type: ignore
+            extensions=extensions,
             **kwargs,
         )
 
@@ -3794,7 +3794,7 @@ def build_popdecc_from_request(  # noqa D417 undocumented-param
 
     tmp["body"]["popdecc"].append(challenge)
 
-    return tmp, rand_int  # type: ignore
+    return tmp, rand_int
 
 
 def _validate_old_cert_id(
@@ -3853,7 +3853,7 @@ def _validate_old_cert_id(
 
 def validate_kur_controls(  # noqa D417 undocumented-param
     request: PKIMessageTMP,
-    ca_cert: Optional[rfc9480.CMPCertificate] = None,  # type: ignore
+    ca_cert: Optional[rfc9480.CMPCertificate] = None,
     request_index: int = 0,
     must_be_present: bool = False,
 ) -> None:

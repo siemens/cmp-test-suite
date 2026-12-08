@@ -124,7 +124,7 @@ def save_key(  # noqa: D417 undocumented-params
         data = key.private_bytes(
             encoding=encoding_,
             format=format_,
-            encryption_algorithm=encrypt_algo,  # type: ignore
+            encryption_algorithm=encrypt_algo,
         )
 
     elif isinstance(key, (MLKEMPrivateKey, MLDSAPrivateKey)) and save_old:
@@ -318,14 +318,14 @@ def generate_key(algorithm: str = "rsa", **params) -> PrivateKey:  # noqa: D417 
             algorithm,
             seed=params.get("seed"),  # type: ignore
             curve=params.get("curve"),
-        )  # type: ignore
+        )
 
     if algorithm == "bad_rsa_key":
         from cryptography.hazmat.bindings._rust import (  # pylint: disable=import-outside-toplevel
-            openssl as rust_openssl,  # type: ignore
+            openssl as rust_openssl,
         )
 
-        private_key = rust_openssl.rsa.generate_private_key(65537, 512)  # type: ignore
+        private_key = rust_openssl.rsa.generate_private_key(65537, 512)
 
     elif algorithm == "rsa":
         length = int(params.get("length", 2048))
@@ -564,7 +564,7 @@ def load_public_key_from_spki(data: Union[bytes, rfc5280.SubjectPublicKeyInfo]) 
         if rest != b"":
             raise BadAsn1Data("SubjectPublicKeyInfo")
 
-    return pq_logic.combined_factory.CombinedKeyFactory.load_public_key_from_spki(spki=data)  # type: ignore
+    return pq_logic.combined_factory.CombinedKeyFactory.load_public_key_from_spki(spki=data)
 
 
 @not_keyword
@@ -870,7 +870,7 @@ def generate_different_public_key(  # noqa D417 undocumented-param
     length = None
     curve_name = None
     if isinstance(public_key, RSAEncapKey):
-        length = public_key._public_key.key_size  # type: ignore
+        length = public_key._public_key.key_size
     elif isinstance(public_key, RSAPublicKey):
         length = public_key.key_size
     elif isinstance(public_key, EllipticCurvePublicKey):

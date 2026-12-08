@@ -89,7 +89,7 @@ def _prepare_pki_header(
     if "pvno" not in exclude_fields:
         if pvno is None:
             pvno = 2
-        pki_header["pvno"] = univ.Integer(pvno)  # type: ignore
+        pki_header["pvno"] = univ.Integer(pvno)
 
     if "sender" not in exclude_fields:
         pki_header["sender"] = prepareutils.parse_to_general_name(sender)
@@ -466,7 +466,7 @@ def build_p10cr_from_key(  # noqa D417 undocumented-param
         spki=spki,
         hash_alg=params.get("hash_alg", "sha256"),
         use_rsa_pss=params.get("use_rsa_pss", False),
-        version=params.get("version", 0),  # type: ignore
+        version=params.get("version", 0),
         extensions=params.get("extensions", None),
     )
     return build_p10cr_from_csr(
@@ -563,7 +563,7 @@ def prepare_old_cert_id_control(
         ser_num += 1
 
     if cert is not None:
-        cert_issuer = utils.get_openssl_name_notation(cert["tbsCertificate"]["issuer"])  # type: ignore
+        cert_issuer = utils.get_openssl_name_notation(cert["tbsCertificate"]["issuer"])
         cert_issuer: Optional[str]
     else:
         cert_issuer = None
@@ -4017,7 +4017,7 @@ def prepare_extra_certs(certs: Sequence[rfc9480.CMPCertificate]):
     :return: An `univ.SequenceOf` object filled with `rfc9480.CMPCertificate` instances.
     """
     extra_certs_wrapper: univ.SequenceOf = (
-        univ.SequenceOf(componentType=rfc9480.CMPCertificate())  # type: ignore
+        univ.SequenceOf(componentType=rfc9480.CMPCertificate())
         .subtype(subtypeSpec=constraint.ValueSizeConstraint(1, rfc9480.MAX))
         .subtype(explicitTag=Tag(tagClassContext, tagFormatSimple, 1))
     )
@@ -4036,7 +4036,7 @@ def prepare_extra_certs_from_path(path: str, recursive: bool = False) -> univ.Se
     :return: An `univ.SequenceOf` object filled with `rfc9480.CMPCertificate` instances.
     """
     extra_certs_wrapper = (
-        univ.SequenceOf(componentType=rfc9480.CMPCertificate())  # type: ignore
+        univ.SequenceOf(componentType=rfc9480.CMPCertificate())
         .subtype(subtypeSpec=constraint.ValueSizeConstraint(1, rfc9480.MAX))
         .subtype(explicitTag=Tag(tagClassContext, tagFormatSimple, 1))
     )
@@ -4115,7 +4115,7 @@ def _prepare_generalinfo(
     :raises ValueError: If decoding the DER-encoded structure results in leftover bytes.
     """
     general_info_wrapper = (
-        univ.SequenceOf(componentType=rfc9480.InfoTypeAndValue())  # type: ignore
+        univ.SequenceOf(componentType=rfc9480.InfoTypeAndValue())
         .subtype(subtypeSpec=constraint.ValueSizeConstraint(1, rfc9480.MAX))
         .subtype(explicitTag=Tag(tagClassContext, tagFormatSimple, 8))
     )
@@ -4405,9 +4405,9 @@ def _patch_senderkid_for_mac(sender: rfc9480.GeneralName, negative: bool) -> byt
         raise ValueError("The 'directoryName' must contain a common name (CN) for MAC-based protection.")
 
     if negative:
-        common_name = modify_random_str(common_name)  # type: ignore
+        common_name = modify_random_str(common_name)
 
-    return common_name.encode("utf-8")  # type: ignore
+    return common_name.encode("utf-8")
 
 
 @keyword(name="Patch senderKID")
@@ -4814,7 +4814,7 @@ def build_cmp_revoke_request(  # noqa D417 undocumented-param
             cert = certutils.parse_certificate(der_data)
 
     rev_req_content = prepare_rev_req_content(
-        cert=cert,  # type: ignore
+        cert=cert,
         reason=reason,
         serial_number=serial_number,
         crl_entry_details=crl_entry_details,
@@ -5668,7 +5668,7 @@ def build_kem_based_mac_protected_message(  # noqa: D417 Missing argument descri
         elif isinstance(ca_key, HybridKEMPublicKey):
             shared_secret, ct = ca_key.encaps(client_key)  # type: ignore
         else:
-            shared_secret, ct = ca_key.encaps()  # type: ignore
+            shared_secret, ct = ca_key.encaps()
 
         kem_ct_info = protectionutils.prepare_kem_ciphertextinfo(
             key=ca_key,
