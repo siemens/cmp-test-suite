@@ -675,7 +675,7 @@ def process_simple_challenge(
     if isinstance(ee_key, ECDHPrivateKey):
         if ca_pub_key is None:
             raise ValueError("The CA public key is required for ECDH key exchange.")
-        ss = perform_ecdh(ee_key, ca_pub_key)  # type: ignore
+        ss = perform_ecdh(ee_key, ca_pub_key)
         ss = protectionutils.dh_based_mac_derive_key(
             basekey=ss,
             desired_length=32,

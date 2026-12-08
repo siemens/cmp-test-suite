@@ -1497,7 +1497,7 @@ def _prepare_public_key_for_cert_template(
         key = certutils.load_public_key_from_cert(cert=cert)
 
     elif isinstance(key, PrivateKey):
-        key = key.public_key()  # type: ignore
+        key = key.public_key()
 
     if key is None and cert is None:
         return rfc5280.SubjectPublicKeyInfo().subtype(implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 6))

@@ -533,7 +533,7 @@ class GeneralMessageHandler:
             data = set(out_crls)
             out = univ.SequenceOf()
             for x in data:
-                tmp_list = _try_decode_mock_ca(x, rfc5280.CertificateList())  # type: ignore
+                tmp_list = _try_decode_mock_ca(x, rfc5280.CertificateList())
                 tmp_list: rfc5280.CertificateList
                 out.append(tmp_list)
 

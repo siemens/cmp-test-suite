@@ -1460,7 +1460,7 @@ def _handle_kem_encapsulation(
     if public_key_recip:
         kem_pub_key = public_key_recip
     elif recip_cert is not None:
-        kem_pub_key = keyutils.load_public_key_from_spki(  # type: ignore
+        kem_pub_key = keyutils.load_public_key_from_spki(
             recip_cert["tbsCertificate"]["subjectPublicKeyInfo"]
         )
 

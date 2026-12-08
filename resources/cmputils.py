@@ -3285,7 +3285,7 @@ def extract_fields_for_exchange(
     :param use_fresh_nonce: Whether to use a fresh nonce. Defaults to `False`.
     :return: The extracted fields in a dictionary with the field name as key and the value as value.
     """
-    to_exclude = exclude_fields or []  # type: ignore
+    to_exclude = exclude_fields or []
     extracted_fields = {}
 
     if "transactionID" not in to_exclude:
