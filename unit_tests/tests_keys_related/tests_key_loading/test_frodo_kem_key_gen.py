@@ -13,6 +13,10 @@ from pq_logic.keys.kem_keys import FrodoKEMPrivateKey, FrodoKEMPublicKey
 
 class TestFrodoKEMKeyGen(unittest.TestCase):
 
+    def test_from_seed_rejects_unknown_algorithm(self):
+        """An unknown algorithm raises ValueError and lists supported names."""
+        with self.assertRaisesRegex(ValueError, r"Invalid FrodoKEM algorithm name: frodokem-invalid.*frodokem-976-aes"):
+            FrodoKEMPrivateKey.from_seed(alg_name="frodokem-invalid", seed=b"")
 
     def test_load_from_seed_asym_one_frodokem(self):
         """
