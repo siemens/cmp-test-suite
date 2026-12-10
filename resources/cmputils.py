@@ -2990,7 +2990,7 @@ def calculate_cert_hash(  # noqa D417 undocumented-param
     Raises:
     ------
         - `ValueError`: If no hash algorithm can be determined from the certificate and none is provided. \
-        (The certificate was signed as an example by "ed25519" private key.)
+        Unsupported signature algorithms require an explicit hash algorithm.
 
     Examples:
     --------
@@ -2999,16 +2999,15 @@ def calculate_cert_hash(  # noqa D417 undocumented-param
     | ${cert_hash}= | Calculate Cert Hash | cert=${certificate} | different_hash=True |
 
     """
-    sig_algorithm = cert["signatureAlgorithm"]["algorithm"]
     if different_hash:
-        hash_alg = oid_mapping.get_hash_from_oid(sig_algorithm, only_hash=True)
+        hash_alg = keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"])
         if hash_alg == "sha256":
             hash_alg = "sha512"
         else:
             hash_alg = "sha256"
 
     if hash_alg is None:
-        hash_alg = oid_mapping.get_hash_from_oid(sig_algorithm, only_hash=True)
+        hash_alg = keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"])
 
     if hash_alg is None:
         raise ValueError(
@@ -3082,8 +3081,7 @@ def prepare_certstatus(  # noqa D417 undocumented-param
         cert_status["hashAlg"]["algorithm"] = oid_mapping.sha_alg_name_to_oid(hash_alg)
 
     if hash_alg is None and cert is not None:
-        sig_algorithm = cert["signatureAlgorithm"]["algorithm"]
-        hash_alg = oid_mapping.get_hash_from_oid(sig_algorithm, only_hash=True)
+        hash_alg = keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"])
         if different_hash:
             if hash_alg == "sha256":
                 hash_alg = "sha512"
@@ -3335,7 +3333,7 @@ def _may_set_hash_alg(
     :return: A tuple with a boolean indicating whether the hash algorithm was set and the hash algorithm.
     """
     if hash_alg is None:
-        return keyutils.get_digest_alg_for_cmp(cert["tbsCertificate"]["signature"], ca_cert)
+        return keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"], ca_cert)
     return hash_alg
 
 
@@ -3642,12 +3640,22 @@ def build_cert_conf(  # noqa D417 undocumented-param
     if cert is not None:
         cert = convertutils.copy_asn1_certificate(cert)
 
+    pvno = int(params.get("pvno", 2))
+    if cert_status is None and hash_alg is not None and pvno != 3:
+        default_hash = keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"]) if cert is not None else None
+        if hash_alg != default_hash:
+            raise ValueError("An explicit non-default certConf hash algorithm requires CMP version 3.")
+
     if cert_hash is None and cert_status is None and cert is not None:
         cert_hash = calculate_cert_hash(cert, hash_alg)
 
     if cert_status is None:
         cert_status = prepare_certstatus(
-            cert_hash=cert_hash, cert_req_id=params.get("cert_req_id", 0), status=status, status_info=status_info
+            cert_hash=cert_hash,
+            cert_req_id=params.get("cert_req_id", 0),
+            status=status,
+            status_info=status_info,
+            hash_alg=hash_alg if pvno == 3 else None,
         )
 
     pki_body = rfc9480.PKIBody()

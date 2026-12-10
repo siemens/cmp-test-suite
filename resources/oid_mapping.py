@@ -15,8 +15,9 @@ from typing import Optional, Union
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dsa, ec
+from pyasn1.codec.der import decoder as der_decoder
 from pyasn1.type import univ
-from pyasn1_alt_modules import rfc9480, rfc9481
+from pyasn1_alt_modules import rfc8017, rfc9480, rfc9481
 from pyasn1_alt_modules.rfc5480 import id_dsa_with_sha256
 from robot.api.deco import not_keyword
 
@@ -276,6 +277,20 @@ def may_return_oid_by_name(name: str) -> univ.ObjectIdentifier:
 def get_digest_hash_alg_from_alg_id(alg_id: rfc9480.AlgorithmIdentifier) -> str:
     """Get the hash algorithm from the `AlgorithmIdentifier` structure."""
     oid = alg_id["algorithm"]
+    if oid == rfc9481.id_RSASSA_PSS:
+        if not alg_id["parameters"].isValue:
+            raise ValueError("RSA-PSS signature parameters must be present.")
+        pss_params, remainder = der_decoder.decode(
+            alg_id["parameters"].asOctets(), asn1Spec=rfc8017.RSASSA_PSS_params()
+        )
+        if remainder:
+            raise ValueError("Trailing data in RSA-PSS signature parameters.")
+        if not pss_params["hashAlgorithm"].isValue:
+            return "sha1"
+        digest = get_hash_from_oid(pss_params["hashAlgorithm"]["algorithm"])
+        if digest is None:
+            raise ValueError("Unsupported RSA-PSS digest algorithm.")
+        return digest
     if oid == rfc9481.id_Ed25519:
         return "sha512"
     if oid == rfc9481.id_Ed448:
