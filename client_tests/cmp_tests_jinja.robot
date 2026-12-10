@@ -112,7 +112,6 @@ P10CR 01 - P10CR Unprotected Request Should Fail
     ...    cmd=${CERTIFICATION_REQUEST}
     ...    server=${CMP_URL}
     ...    ref=P10CR-Client-1
-    ...    subject=/CN=P10CR-Client-1
     ...    secret=${CMP_SECRET}
     ...    csr=certs/csr.pem
     ...    unprotected_requests=1
@@ -138,7 +137,6 @@ P10CR 02 - P10CR With Missing CSR Should Fail
     ...    cmd=${CERTIFICATION_REQUEST}
     ...    server=${CMP_URL}
     ...    ref=P10CR-Client-2
-    ...    subject=/CN=P10CR-Client-2
     ...    secret=${CMP_SECRET}
 
     Run Process    @{args}    stdout=PIPE    stderr=STDOUT    alias=cmp_run
@@ -156,9 +154,9 @@ P10CR 03 - Valid P10CR With CSR Should Pass
     ...                This test uses a signed CSR (`csr_p10cr-client-3.pem`) and a shared secret
     ...                to authenticate the request. The subject in the CSR matches the subject in the CMP header.
     ...
-    ...                OpenSSL takes the `sender` of a P10CR from the CSR subject (`-subject` is ignored) and the
-    ...                Mock CA requires `senderKID` (`-ref`) to equal it, so `ref` repeats the CSR common name
-    ...                `p10cr-client-3` exactly, including the lower case.
+    ...                OpenSSL takes the `sender` of a P10CR from the CSR subject and ignores `-subject` (it prints a
+    ...                warning), so none is passed. The Mock CA requires `senderKID` (`-ref`) to equal the sender,
+    ...                so `ref` repeats the CSR common name `p10cr-client-3` exactly, including the lower case.
     [Tags]    p10cr    positive    validation
     ${args}=    Get CMP Command
     ...    ${CMP_CLIENT}
@@ -166,7 +164,6 @@ P10CR 03 - Valid P10CR With CSR Should Pass
     ...    server=${CMP_URL}
     ...    recipient=${CMP_RECIPIENT}
     ...    ref=p10cr-client-3
-    ...    subject=/CN=P10CR-Client-3
     ...    secret=${CMP_SECRET}
     ...    csr=certs/csr_p10cr-client-3.pem
     ...    certout=${CERT_OUT}
