@@ -4026,7 +4026,7 @@ def build_kup_from_kur(  # noqa: D417 undocumented-param
         ca_cert=ca_cert,
     )
 
-    if request is not None and set_ca_header_fields:
+    if request is not None and kwargs.get("set_header_fields", True):
         kwargs = set_ca_header_fields(request, kwargs)
 
     responses = prepare_cert_response(cert=cert, cert_req_id=kwargs.get("cert_req_id", 0))
@@ -4627,7 +4627,7 @@ def build_kga_cmp_response(  # noqa D417 undocumented-param
         text="New Key Generation completed.",
     )
 
-    if request is not None and set_ca_header_fields:
+    if request is not None and set_header_fields:
         kwargs = set_ca_header_fields(request, kwargs)
 
     if body_name == "ir":
