@@ -32,7 +32,6 @@ from pyasn1_alt_modules import (
 from robot.api.deco import keyword, not_keyword
 
 import pq_logic.combined_factory
-from pq_logic.keys.abstract_pq import PQKEMPrivateKey
 from pq_logic.keys.abstract_wrapper_keys import HybridKEMPrivateKey, KEMPrivateKey
 from pq_logic.keys.composite_kem import CompositeKEMPrivateKey
 from pq_logic.keys.trad_kem_keys import RSADecapKey
@@ -63,7 +62,6 @@ from resources.oid_mapping import (
 )
 from resources.oidutils import (
     ECMQV,
-    HKDF_NAME_2_OID,
     KDF_OID_2_NAME,
     KEM_OID_2_NAME,
     KEY_WRAP_NAME_2_OID,
@@ -2254,49 +2252,6 @@ def process_kem_recip_info(
         ukm=ukm_der,
     )
     return keywrap.aes_key_unwrap(wrapping_key=key_enc_key, wrapped_key=validated_info["encrypted_key"])
-
-
-@not_keyword
-def compute_decaps_from_asn1(private_key: PQKEMPrivateKey, kem_recip_info: rfc9629.KEMRecipientInfo):
-    """Perform decapsulation of a shared secret from an ASN.1-decoded KEMRecipientInfo structure.
-
-    Extracts the encapsulated ciphertext (`kemct`) and associated parameters from the KEMRecipientInfo
-    structure to derive the content encryption key (CEK).
-
-    Currently supports only HKDF for key derivation.
-
-    :param private_key: The private key used for decapsulation.
-    :param kem_recip_info: The KEMRecipientInfo structure containing the encapsulated ciphertext,
-                           key derivation parameters, and encrypted key.
-    :return: The unwrapped content encryption key (CEK) as bytes.
-    :raises KeyError: If the hash algorithm in the KEMRecipientInfo structure is not supported.
-    :raises ValueError: If the derived KEK length does not match the expected length for the
-                        specified key wrap algorithm.
-    """
-    kem_ct = kem_recip_info["kemct"].asOctets()
-    kek_length = int(kem_recip_info["kekLength"])
-    shared_secret = private_key.decaps(kem_ct)
-    hash_alg = HKDF_NAME_2_OID[kem_recip_info["kdf"]["algorithm"]].split("-")[1]
-    ukm = b""
-    if kem_recip_info["ukm"].isValue:
-        ukm = kem_recip_info["ukm"].asOctets()
-
-    key_enc_key = cryptoutils.compute_hkdf(key_material=shared_secret, info=ukm, hash_alg=hash_alg, length=kek_length)
-
-    key_wrap_oid = kem_recip_info["wrap"]["algorithm"]
-    aes_length = envdatautils.get_aes_keywrap_length(KEY_WRAP_OID_2_NAME[key_wrap_oid])
-    kek_length = len(key_enc_key)
-    if kek_length != aes_length:
-        raise ValueError(
-            f"The derived KEK length ({kek_length} bytes) does not match the expected length "
-            f"for the key wrap algorithm '{KEY_WRAP_OID_2_NAME[key_wrap_oid]}' ({aes_length} bytes)."
-        )
-
-    content_enc_key = keywrap.aes_key_unwrap(
-        wrapping_key=key_enc_key, wrapped_key=kem_recip_info["encryptedKey"].asOctets()
-    )
-
-    return content_enc_key
 
 
 @keyword(name="Validate KARI EnvelopedData")
