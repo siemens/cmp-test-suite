@@ -242,9 +242,9 @@ class CertConfHandler:
             if not isinstance(config_vars, CertConfConfigVars):
                 config_vars = CertConfConfigVars(**config_vars)
         else:
-            if all(k in kwargs for k in fields(CertConfConfigVars)):
-                config_vars = CertConfConfigVars(**kwargs)
-            elif any(k in kwargs for k in fields(CertConfConfigVars)):
+            if all(k.name in kwargs for k in fields(CertConfConfigVars)):
+                config_vars = CertConfConfigVars(**{k.name: kwargs[k.name] for k in fields(CertConfConfigVars)})
+            elif any(k.name in kwargs for k in fields(CertConfConfigVars)):
                 config_vars = CertConfConfigVars(
                     enforce_same_alg=kwargs.get("enforce_same_alg", True),
                     must_be_protected=kwargs.get("must_be_protected", True),
