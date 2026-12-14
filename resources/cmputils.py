@@ -55,6 +55,7 @@ from resources.convertutils import copy_asn1_certificate, str_to_bytes
 from resources.exceptions import BadAsn1Data, BadCertTemplate, BadDataFormat, BadRequest
 from resources.typingutils import (
     CertObjOrPath,
+    CertReqMsgsType,
     ControlsType,
     ExtensionsParseType,
     PrivateKey,
@@ -2254,7 +2255,7 @@ def build_key_update_request(  # noqa D417 undocumented-param
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = "sender,senderKID",
     use_controls: bool = False,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a Key Update Request (KUR) `PKIMessage` for updating a certificate with a new key.
@@ -2370,7 +2371,7 @@ def _parse_pvno(pvno: Optional[Strint], for_kga: bool, default: int = 2) -> int:
 
 def _prepare_build_cert_req_msgs_pkimessage(
     body_name: str,
-    cert_req_msg: Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg],
+    cert_req_msg: CertReqMsgsType,
     sender: Union[str, rfc9480.GeneralName],
     recipient: Union[str, rfc9480.GeneralName],
     **params,
@@ -2412,7 +2413,7 @@ def build_ir_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     bad_pop: bool = False,
     spki: Optional[rfc5280.SubjectPublicKeyInfo] = None,
     for_mac: bool = False,
@@ -2500,7 +2501,7 @@ def build_cr_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a `cr` (Certificate Request) type PKIMessage using a signing key and specified parameters.
@@ -2580,7 +2581,7 @@ def build_krr_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ) -> PKIMessageTMP:
     """Create a Key-Recovery Request (KRR) PKIMessage using a signing key and specified parameters.
@@ -2655,7 +2656,7 @@ def build_ccr_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = "sender,senderKID",
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create an `Crr` (Cross-Certification Request) PKIMessage using a signing key and specified parameters.
@@ -2735,7 +2736,7 @@ def build_ir_from_csr(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a PKIMessage of type `ir` (Initialization Request) from a PKCS#10 CSR and a signing key.
@@ -2815,7 +2816,7 @@ def build_cr_from_csr(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a PKIMessage of type `cr` (Certification Request) from a PKCS#10 CSR and a signing key.
@@ -2896,7 +2897,7 @@ def build_ccr_from_csr(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a PKIMessage of type `crr` (Cross-Certification Request) from a PKCS#10 CSR and a signing key.
