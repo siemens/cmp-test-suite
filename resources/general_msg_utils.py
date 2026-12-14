@@ -1047,12 +1047,11 @@ def validate_ca_protocol_encr_cert(  # noqa D417 undocumented-param
         logging.info("The general response did not contain the ask for encryption certificate.")
         return None
 
-    ca_prot_cert, rest = try_decode_pyasn1(value.asOctets(), rfc9480.CAProtEncCertValue())  # type: ignore
+    ca_prot_cert, rest = try_decode_pyasn1(value.asOctets(), rfc9480.CAProtEncCertValue())
 
     if rest:
         raise BadAsn1Data("CAProtEncCertValue")
 
-    ca_prot_cert: rfc9480.CMPCertificate
 
     cert_chain = certutils.build_cert_chain_from_dir(
         ee_cert=ca_prot_cert, cert_chain_dir=cert_chain_dir, root_dir=trustanchors
@@ -1323,8 +1322,7 @@ def validate_preferred_sym_alg(  # noqa D417 undocumented-param
     if not data.isValue:
         raise ValueError("The general response did not contain the ask for preferred symmetric algorithm.")
 
-    alg_id, rest = try_decode_pyasn1(data.asOctets(), rfc9480.AlgorithmIdentifier())  # type: ignore
-    alg_id: rfc9480.AlgorithmIdentifier
+    alg_id, rest = try_decode_pyasn1(data.asOctets(), rfc9480.AlgorithmIdentifier())
     if rest:
         raise BadAsn1Data("AlgorithmIdentifier")
 
@@ -1719,8 +1717,7 @@ def validate_genp_kem_ct_info(  # noqa: D417 Missing argument description in the
     if not value.isValue:
         raise ValueError("The KEMCiphertextInfo value was absent.")
 
-    kem_ct_info, rest = try_decode_pyasn1(value.asOctets(), KemCiphertextInfoAsn1())  # type: ignore
-    kem_ct_info: KemCiphertextInfoAsn1
+    kem_ct_info, rest = try_decode_pyasn1(value.asOctets(), KemCiphertextInfoAsn1())
 
     if rest != b"":
         raise BadAsn1Data("KEMCiphertextInfo")

@@ -22,8 +22,7 @@ def _decode_issuing_distribution_point(issuing_dp: rfc5280.IssuingDistributionPo
     :return: The decoded issuing distribution point and the remaining data.
     """
     der_data = try_encode_pyasn1(issuing_dp)
-    decoded_dp, rest = try_decode_pyasn1(der_data, rfc5280.IssuingDistributionPoint()) # type: ignore
-    decoded_dp: rfc5280.IssuingDistributionPoint
+    decoded_dp, rest = try_decode_pyasn1(der_data, rfc5280.IssuingDistributionPoint())
     return decoded_dp, rest
 
 

@@ -1097,8 +1097,7 @@ def validate_reg_token_control(  # noqa D417 undocumented-param
 
     _check_unique_controls(controls)
 
-    reg_token, rest = try_decode_pyasn1(der_data, rfc4211.RegToken())  # type: ignore
-    reg_token: rfc4211.RegToken
+    reg_token, rest = try_decode_pyasn1(der_data, rfc4211.RegToken())
 
     if rest:
         raise BadAsn1Data("RegToken")
@@ -1188,8 +1187,7 @@ def validate_authenticator_control(  # noqa D417 undocumented-param
 
     _check_unique_controls(controls)
 
-    auth_info, rest = try_decode_pyasn1(der_data, rfc4211.Authenticator())  # type: ignore
-    auth_info: rfc4211.Authenticator
+    auth_info, rest = try_decode_pyasn1(der_data, rfc4211.Authenticator())
 
     if rest:
         raise BadAsn1Data("Authenticator")

@@ -268,7 +268,6 @@ def validate_dcd_extension(  # noqa: D417 Missing argument descriptions in the d
     if isinstance(dcd_extensions, rfc9480.CMPCertificate):
         tmp_extn = get_extension(dcd_extensions["tbsCertificate"]["extensions"], id_ce_deltaCertificateDescriptor)
         data, _ = try_decode_pyasn1(tmp_extn["extnValue"], DeltaCertificateDescriptor())  # type: ignore
-        data: DeltaCertificateDescriptor
         dcd_extensions = data["extensions"]
 
     base_cert_ext_map = {ext["extnID"]: ext for ext in base_cert_extensions}

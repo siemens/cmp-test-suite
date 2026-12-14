@@ -38,7 +38,6 @@ class TestParsePKIMessage(unittest.TestCase):
         )
         der_data = try_encode_pyasn1(nested)
         nested, rest = try_decode_nested_pkimessage(der_data)
-        nested: PKIMessageTMP
         self.assertEqual(rest, b"")
         self.assertEqual(len(nested["body"]["nested"]), 1)
         self.assertEqual(nested["body"]["nested"][0]["body"].getName(), "ir")

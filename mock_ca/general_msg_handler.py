@@ -351,9 +351,7 @@ class GeneralMessageHandler:
         if not entry["infoValue"].isValue:
             raise BadRequest("The info value for the revocation passphrase is not set.")
 
-        out, rest = try_decode_pyasn1(entry["infoValue"], rfc9480.EncryptedKey())  # type: ignore
-        rest: bytes
-        out: rfc9480.EncryptedKey
+        out, rest = try_decode_pyasn1(entry["infoValue"], rfc9480.EncryptedKey())
         if rest:
             raise BadAsn1Data("EncryptedKey")
 
@@ -391,9 +389,7 @@ class GeneralMessageHandler:
         if not entry["infoValue"].isValue:
             raise BadRequest("The info value for the supported language tags is not set.")
 
-        obj, rest = try_decode_pyasn1(entry["infoValue"], rfc9480.SuppLangTagsValue())  # type: ignore
-        rest: bytes
-        obj: rfc9480.SuppLangTagsValue
+        obj, rest = try_decode_pyasn1(entry["infoValue"], rfc9480.SuppLangTagsValue())
 
         if rest:
             raise BadAsn1Data("SuppLangTagsValue")

@@ -2352,11 +2352,10 @@ def is_ca_cert(cert: rfc9480.CMPCertificate) -> Optional[bool]:
     if extn is None:
         return None
 
-    basic_constraints, rest = asn1utils.try_decode_pyasn1(  # type: ignore
+    basic_constraints, rest = asn1utils.try_decode_pyasn1(
         extn["extnValue"],
         rfc5280.BasicConstraints(),
     )
-    basic_constraints: rfc5280.BasicConstraints
     if rest:
         raise BadAsn1Data("BasicConstraints")
 

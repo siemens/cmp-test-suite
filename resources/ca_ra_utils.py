@@ -1612,8 +1612,7 @@ def validate_enc_key_with_id(
     :param allow_identifier_failure: Whether to allow the identifier failure. Defaults to `False`.
     (MUST be present.)
     """
-    enc_key_with_id, rest = try_decode_pyasn1(data, rfc4211.EncKeyWithID())  # type: ignore
-    enc_key_with_id: rfc4211.EncKeyWithID
+    enc_key_with_id, rest = try_decode_pyasn1(data, rfc4211.EncKeyWithID())
     if rest:
         raise BadAsn1Data("`EncKeyWithID`")
 
@@ -3812,11 +3811,10 @@ def _validate_old_cert_id(
     if not control["value"].isValue:
         raise BadRequest("Old certificate ID is missing in the KUR message.")
 
-    old_cert_id, rest = try_decode_pyasn1(  # type: ignore
+    old_cert_id, rest = try_decode_pyasn1(
         control["value"].asOctets(),
         rfc4211.OldCertId(),
     )
-    old_cert_id: rfc4211.OldCertId
 
     if rest:
         raise BadAsn1Data("OldCertId")
