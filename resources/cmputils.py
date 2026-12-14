@@ -3716,6 +3716,18 @@ def parse_pkimessage(data: bytes) -> PKIMessageTMP:  # noqa D417 undocumented-pa
     return pki_message
 
 
+@not_keyword
+def try_decode_nested_pkimessage(data: bytes) -> Tuple[PKIMessageTMP, bytes]:
+    """Decode a PKIMessage, expanding nested messages, and return the trailing bytes.
+
+    :param data: The DER-encoded PKIMessage.
+    :return: The decoded `PKIMessageTMP` and the bytes after it.
+    """
+    pki_message = parse_pkimessage(data)
+    _, rest = decoder.decode(data, PKIMessageTMP())
+    return pki_message, rest
+
+
 @keyword(name="Get Status From PKIMessage")
 def get_status_from_pkimessage(  # noqa D417 undocumented-param
     pki_message: PKIMessageTMP, response_index: Strint = 0
