@@ -1649,7 +1649,7 @@ def check_ocsp_response_for_cert(  # noqa D417 undocumented-param
     ocsp_urls = ocsp_url or ocsp_url_found  # type: ignore
 
     if isinstance(ocsp_url, str):
-        ocsp_urls = [ocsp_url]  # type: ignore
+        ocsp_urls = [ocsp_url]
 
     ocsp_urls: List[str]
     for url in ocsp_urls:

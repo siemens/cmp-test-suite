@@ -351,7 +351,7 @@ def check_controls_for_cert_temp(
 
     value = _get_type_inside_controls(controls, oid=rfc9480.id_regCtrl_algId)
     if value is not None:
-        _validate_id_reg_ctrl_alg_id(value.asOctets())  # type: ignore
+        _validate_id_reg_ctrl_alg_id(value.asOctets())
 
 
 def _validate_id_reg_ctrl_alg_id(value: bytes) -> None:
@@ -1172,9 +1172,9 @@ def prepare_enc_key_pair_types_response(
 @not_keyword
 def prepare_unsupported_oids_response(oids: Union[Sequence[univ.ObjectIdentifier], OIDs]) -> rfc9480.InfoTypeAndValue:
     """Prepare the `InfoTypeAndValue` to respond with unsupported OIDs."""
-    oids_out = univ.SequenceOf(componentType=univ.ObjectIdentifier())  # type: ignore
+    oids_out = univ.SequenceOf(componentType=univ.ObjectIdentifier())
 
-    for entry in oids:  # type: ignore
+    for entry in oids:
         if entry not in ALL_KNOWN_OIDS_2_NAME:
             oids_out.append(entry)
 

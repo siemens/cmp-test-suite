@@ -1320,7 +1320,7 @@ def prepare_enc_key_for_popo(  # noqa D417 undocumented-param
         )
 
     else:
-        recip_info = parse_recip_info(recip_info)  # type: ignore
+        recip_info = parse_recip_info(recip_info)
 
     if version is None and recip_info:
         version = 0 if recip_info.getName() in ["ori", "pwri"] else 2
@@ -1460,7 +1460,7 @@ def _handle_kem_encapsulation(
     if public_key_recip:
         kem_pub_key = public_key_recip
     elif recip_cert is not None:
-        kem_pub_key = keyutils.load_public_key_from_spki(  # type: ignore
+        kem_pub_key = keyutils.load_public_key_from_spki(
             recip_cert["tbsCertificate"]["subjectPublicKeyInfo"]
         )
 

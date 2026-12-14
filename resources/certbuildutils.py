@@ -358,9 +358,9 @@ def generate_signed_csr(  # noqa D417 undocumented-param
     csr = build_csr(common_name=common_name, signing_key=key, exclude_signature=False)
 
     if return_as_pem:
-        return utils.pyasn1_csr_to_pem(csr), key  # type: ignore
+        return utils.pyasn1_csr_to_pem(csr), key
 
-    return csr, key  # type: ignore
+    return csr, key
 
 
 def _prepare_extended_key_usage(
@@ -1137,7 +1137,7 @@ def build_certificate(  # noqa D417 undocumented-param
     else:
         cert_key = private_key
 
-    ski_key = cert_key.public_key() if include_ski else None  # type: ignore
+    ski_key = cert_key.public_key() if include_ski else None
 
     ext = (
         params.get("key_usage") or include_ski or params.get("eku") or params.get("is_ca") or params.get("path_length")
@@ -1161,7 +1161,7 @@ def build_certificate(  # noqa D417 undocumented-param
         serial_number=params.get("serial_number"),
         signing_key=ca_key,
         issuer_cert=ca_cert,
-        extensions=extensions,  # type: ignore
+        extensions=extensions,
         use_rsa_pss=params.get("use_rsa_pss", False),
         days=int(params.get("days", 365)),
         bad_sig=params.get("bad_sig", False),
@@ -1253,8 +1253,8 @@ def _prepare_issuer_and_subject(
     :return: The modified `CertTemplate` object with issuer and subject fields set if applicable.
     """
     if cert is not None:
-        issuer = issuer or utils.get_openssl_name_notation(cert["tbsCertificate"]["issuer"])  # type: ignore
-        subject = subject or utils.get_openssl_name_notation(cert["tbsCertificate"]["subject"])  # type: ignore
+        issuer = issuer or utils.get_openssl_name_notation(cert["tbsCertificate"]["issuer"])
+        subject = subject or utils.get_openssl_name_notation(cert["tbsCertificate"]["subject"])
 
     if subject and "subject" not in exclude_list:
         subject_obj = rfc5280.Name().subtype(implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatConstructed, 5))
@@ -1497,7 +1497,7 @@ def _prepare_public_key_for_cert_template(
         key = certutils.load_public_key_from_cert(cert=cert)
 
     elif isinstance(key, PrivateKey):
-        key = key.public_key()  # type: ignore
+        key = key.public_key()
 
     if key is None and cert is None:
         return rfc5280.SubjectPublicKeyInfo().subtype(implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 6))
@@ -1616,7 +1616,7 @@ def prepare_cert_template_from_csr(csr: rfc6402.CertificationRequest) -> rfc4211
     der_data = encoder.encode(csr["certificationRequestInfo"]["subjectPublicKeyInfo"])
     public_key = certutils.load_public_key_from_der(der_data)
     extensions = certextractutils.extract_extensions_from_csr(csr)
-    subject = utils.get_openssl_name_notation(csr["certificationRequestInfo"]["subject"])  # type: ignore
+    subject = utils.get_openssl_name_notation(csr["certificationRequestInfo"]["subject"])
     subject: str
     return prepare_cert_template(key=public_key, subject=subject, extensions=extensions)
 
@@ -2501,7 +2501,7 @@ def _verify_extended_key_usage(cert_template: CertRequestType) -> Optional[rfc52
 
     # TODO update to validate the `EKU` OIDs.
     # verifies if the structure is valid.
-    _ = _try_decode_extension_val(  # type: ignore
+    _ = _try_decode_extension_val(
         extensions=extensions,
         extn_name="eku",
         name="ExtendedKeyUsage",

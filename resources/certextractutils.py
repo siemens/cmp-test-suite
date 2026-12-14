@@ -263,10 +263,10 @@ def get_field_from_certificate(  # noqa D417 undocumented-param
         raise ValueError("The parsed `cert` had no value!")
 
     if query is not None:
-        out = asn1utils.get_asn1_value(cert, query="tbsCertificate." + query)  # type: ignore
+        out = asn1utils.get_asn1_value(cert, query="tbsCertificate." + query)
         if not out.isValue:  # type: ignore
             raise ValueError(f"Field '{query}' was not set in the certificate.")
-        return out  # type: ignore
+        return out
 
     # Choose to directly return the value of the digests as bytes.
     if extension == "ski":

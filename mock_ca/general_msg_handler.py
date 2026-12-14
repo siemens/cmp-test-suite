@@ -75,7 +75,7 @@ def _try_decode_mock_ca(entry: bytes, expected_type: Asn1Type) -> Any:
     out, rest = try_decode_pyasn1(entry, expected_type)
     if rest:
         raise BadAsn1Data(type(expected_type).__name__)
-    return out  # type: ignore
+    return out
 
 
 @dataclass
@@ -272,7 +272,7 @@ class GeneralMessageHandler:
         """Process the certificate profile."""
         # GenMsg: {id-it 21}, CertProfileValue
         # Could maybe be used to check if the CertProfile is supported/known?
-        cert_profiles = _try_decode_mock_ca(entry["infoValue"].asOctets(), CertProfileValueAsn1())  # type: ignore
+        cert_profiles = _try_decode_mock_ca(entry["infoValue"].asOctets(), CertProfileValueAsn1())
         cert_profiles: CertProfileValueAsn1
         if len(cert_profiles) == 0:
             raise BadRequest("The certificate profiles sequence is empty.")
@@ -533,7 +533,7 @@ class GeneralMessageHandler:
             data = set(out_crls)
             out = univ.SequenceOf()
             for x in data:
-                tmp_list = _try_decode_mock_ca(x, rfc5280.CertificateList())  # type: ignore
+                tmp_list = _try_decode_mock_ca(x, rfc5280.CertificateList())
                 tmp_list: rfc5280.CertificateList
                 out.append(tmp_list)
 

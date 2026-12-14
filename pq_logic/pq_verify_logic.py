@@ -315,7 +315,7 @@ def _get_catalyst_info_vals(
     alt_sig = None
 
     other_fields = (
-        univ.SequenceOf(componentType=rfc9480.InfoTypeAndValue())  # type: ignore
+        univ.SequenceOf(componentType=rfc9480.InfoTypeAndValue())
         .subtype(subtypeSpec=constraint.ValueSizeConstraint(1, float("inf")))
         .subtype(explicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 8))
     )

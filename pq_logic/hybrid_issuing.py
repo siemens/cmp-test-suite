@@ -312,7 +312,7 @@ def _compute_second_pop_catalyst(
     sig_alg = prepare_alg_ids.prepare_sig_alg_id(signing_key=alt_key, use_rsa_pss=use_rsa_pss, hash_alg=hash_alg)
     alt_sig_id_extn = catalyst_logic.prepare_alt_sig_alg_id_extn(alg_id=sig_alg, critical=False)
     alt_spki = catalyst_logic.prepare_subject_alt_public_key_info_extn(
-        alt_key.public_key(),  # type: ignore
+        alt_key.public_key(),
         critical=False,
     )
     cert_request["certTemplate"]["extensions"].append(alt_sig_id_extn)
@@ -550,7 +550,7 @@ def prepare_catalyst_cert_req_msg_approach(  # noqa: D417 Missing argument descr
         cert_req["certTemplate"]["extensions"].append(extn)
         data = encoder.encode(cert_req)
         sig_alg = prepare_alg_ids.prepare_sig_alg_id(
-            signing_key=comp_key,  # type: ignore
+            signing_key=comp_key,
             use_rsa_pss=use_rsa_pss,
             hash_alg=hash_alg,
         )
@@ -602,7 +602,7 @@ def prepare_catalyst_cert_req_msg_approach(  # noqa: D417 Missing argument descr
 
     elif isinstance(alt_key, PQKEMPrivateKey) and isinstance(first_key, TradSignKey):
         extn = catalyst_logic.prepare_subject_alt_public_key_info_extn(
-            alt_key.public_key(),  # type: ignore
+            alt_key.public_key(),
             critical=False,
         )
         cert_template["extensions"].append(extn)

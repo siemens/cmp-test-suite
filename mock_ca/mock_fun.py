@@ -161,9 +161,9 @@ class RevokedEntryList:
     def add_entry(self, entry: Union[RevokedEntry, dict, List[dict]]) -> None:
         """Add a revoked entry to the list."""
         if isinstance(entry, dict):
-            data = [RevokedEntry(**entry)]  # type: ignore
+            data = [RevokedEntry(**entry)]
         elif isinstance(entry, list):
-            data = [RevokedEntry(**entry) for entry in entry]  # type: ignore
+            data = [RevokedEntry(**entry) for entry in entry]
         else:
             data = [entry]
 

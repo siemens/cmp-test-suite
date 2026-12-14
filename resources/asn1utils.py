@@ -320,9 +320,9 @@ def get_asn1_value_as_number(  # noqa D417 undocumented-param
     """
     result = get_asn1_value(asn1_obj, query)
     if decode:
-        decoded, _rest = decoder.decode(result)  # type: ignore
+        decoded, _rest = decoder.decode(result)
     else:
-        decoded = result  # type: ignore
+        decoded = result
     return int(decoded)  # type: ignore
 
 
@@ -348,7 +348,7 @@ def get_asn1_value_as_bytes(asn1_obj: base.Asn1Type, query: str) -> bytes:  # no
     | ${bytes_val}= | Get Asn1 Value As Bytes | ${asn1_obj} | query=header.transactionID |
 
     """
-    result = get_asn1_value(asn1_obj, query)  # type: ignore
+    result = get_asn1_value(asn1_obj, query)
     return result.asOctets()  # type: ignore
 
 
@@ -698,7 +698,7 @@ def asn1_compare_named_values(  # noqa D417 undocumented-param
         else:
             result = exclusive
     else:
-        other_asn1_object = asn1_get_named_value(asn1_object=asn1_object.__class__, value_name=values)  # type: ignore
+        other_asn1_object = asn1_get_named_value(asn1_object=asn1_object.__class__, value_name=values)
         result = other_asn1_object == asn1_object
 
     if not result:
