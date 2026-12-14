@@ -54,11 +54,11 @@ A few points to make it easier to navigate through PyASN1's own stringified nota
 
 import logging
 from datetime import datetime
-from typing import Any, List, Optional, Tuple, Union
+from typing import Any, List, Optional, Tuple, TypeVar, Union
 
 from pyasn1.codec.der import decoder, encoder
 from pyasn1.type import base, univ
-from pyasn1.type.base import Asn1Item, Asn1Type
+from pyasn1.type.base import Asn1Item
 from pyasn1.type.univ import BitString
 from robot.api.deco import not_keyword
 
@@ -730,11 +730,15 @@ def encode_to_der(  # noqa D417 undocumented-param
     """
     return encoder.encode(asn1_structure)
 
+# This type variable matches any subclass of Asn1Item. It lets type checkers verify that
+# try_decode_pyasn1's return value is the same concrete type as asn1_spec, not just Asn1Item.
+AsnT = TypeVar("AsnT", bound=Asn1Item)
+
 
 @not_keyword
 def try_decode_pyasn1(
-    data: Union[bytes, univ.Any, univ.OctetString], asn1_spec: Asn1Type, verbose: bool = False
-) -> Tuple[Asn1Item, bytes]:
+    data: Union[bytes, univ.Any, univ.OctetString], asn1_spec: AsnT, verbose: bool = False
+) -> Tuple[AsnT, bytes]:
     """Try to decode a DER-encoded data using the provided ASN.1 specification.
 
     :param data: The DER-encoded data to decode.
