@@ -3466,8 +3466,7 @@ def validate_private_key_usage_period(
     extn: rfc5280.Extension
 
     der_data = extn["extnValue"].asOctets()
-    private_key_usage_period, rest = try_decode_pyasn1(der_data, rfc5280.PrivateKeyUsagePeriod())  # type: ignore
-    private_key_usage_period: rfc5280.PrivateKeyUsagePeriod
+    private_key_usage_period, rest = try_decode_pyasn1(der_data, rfc5280.PrivateKeyUsagePeriod())
 
     if rest:
         raise BadAsn1Data("PrivateKeyUsagePeriod")

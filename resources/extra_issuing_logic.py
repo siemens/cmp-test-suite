@@ -636,8 +636,7 @@ def _process_encrypted_rand(
         cmp_protection_cert=cmp_prot_cert,
     )
 
-    obj, rest = asn1utils.try_decode_pyasn1(raw_bytes, rfc9480.Rand())  # type: ignore
-    obj: rfc9480.Rand
+    obj, rest = asn1utils.try_decode_pyasn1(raw_bytes, rfc9480.Rand())
     if rest:
         raise BadAsn1Data("Rand")
 

@@ -694,11 +694,10 @@ def sign_rsa_pss_data_with_alg_id(
         salt_length = int(alg_id["parameters"]["saltLength"])
     elif isinstance(alg_id["parameters"], univ.Any):
         # TODO fix with unsafe param, for better negative testing in general.
-        params, _ = try_decode_pyasn1(  # type: ignore
+        params, _ = try_decode_pyasn1(
             alg_id["parameters"].asOctets(),
             rfc8017.RSASSA_PSS_params(),
         )
-        params: rfc8017.RSASSA_PSS_params
         salt_length = int(params["saltLength"])
 
     else:
@@ -2122,8 +2121,7 @@ def compute_kem_based_mac_from_alg_id(
     :return: The computed MAC value.
     """
     if not isinstance(alg_id["parameters"], KemBMParameterAsn1):
-        parameters, rest = asn1utils.try_decode_pyasn1(alg_id["parameters"], KemBMParameterAsn1())  # type: ignore
-        parameters: KemBMParameterAsn1
+        parameters, rest = asn1utils.try_decode_pyasn1(alg_id["parameters"], KemBMParameterAsn1())
         if rest:
             raise BadAsn1Data("KemBMParameter")
     else:
@@ -3048,8 +3046,7 @@ def validate_orig_pkimessage(  # noqa D417 undocumented-param
     if val is None:
         raise BadRequest("The original PKIMessage was not found in the `generalInfo` field.")
 
-    orig_message, rest = try_decode_pyasn1(val, PKIMessagesTMP())  # type: ignore
-    orig_message: PKIMessagesTMP
+    orig_message, rest = try_decode_pyasn1(val, PKIMessagesTMP())
     if rest:
         raise BadMessageCheck("Original PKIMessage")
 

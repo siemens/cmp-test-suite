@@ -2162,8 +2162,7 @@ def is_cmsori_kem_other_info_decode_able(ukm_der: bytes) -> bytes:
     :return: The decoded `CMSORIforKEMOtherInfo` structure as bytes.
     :raises BadAsn1Data: If the provided data is not decode-able or had a remainder.
     """
-    try_decode, rest = asn1utils.try_decode_pyasn1(ukm_der, rfc9629.CMSORIforKEMOtherInfo())  # type: ignore
-    try_decode: rfc9629.CMSORIforKEMOtherInfo
+    try_decode, rest = asn1utils.try_decode_pyasn1(ukm_der, rfc9629.CMSORIforKEMOtherInfo())
 
     if rest:
         raise BadAsn1Data("CMSORIforKEMOtherInfo")

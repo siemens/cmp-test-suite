@@ -147,8 +147,7 @@ def process_kari(
     :raises ValueError: If the algorithm identifier specifies an unsupported or unrecognized algorithm.
     """
     if not isinstance(alg_id["algorithm"], rfc5753.KeyWrapAlgorithm):
-        key_wrap, rest = try_decode_pyasn1(alg_id["parameters"], rfc5753.KeyWrapAlgorithm())  # type: ignore
-        key_wrap: rfc5753.KeyWrapAlgorithm
+        key_wrap, rest = try_decode_pyasn1(alg_id["parameters"], rfc5753.KeyWrapAlgorithm())
         if rest != b"":
             raise BadAsn1Data("`KeyWrapAlgorithm`")
     else:

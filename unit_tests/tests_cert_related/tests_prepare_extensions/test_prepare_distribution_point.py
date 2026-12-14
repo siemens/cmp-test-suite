@@ -24,8 +24,7 @@ def _decode_distribution_point(distribution_point: rfc5280.DistributionPoint) \
     :return: The decoded DistributionPoint object and any remaining data.
     """
     der_data = try_encode_pyasn1(distribution_point)
-    distribution_point, rest = try_decode_pyasn1(der_data, rfc5280.DistributionPoint())  # type: ignore
-    distribution_point: rfc5280.DistributionPoint
+    distribution_point, rest = try_decode_pyasn1(der_data, rfc5280.DistributionPoint())
     return distribution_point, rest
 
 

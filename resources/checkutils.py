@@ -1276,10 +1276,9 @@ def validate_cert_profile_for_ca(  # noqa D417 undocumented-param
     if msg_type not in {"ir", "cr", "kur", "p10cr", "genm"}:
         raise BadRequest(f"`certProfile` should not be present in {msg_type} messages!")
 
-    profiles, rest = asn1utils.try_decode_pyasn1(  # type: ignore
+    profiles, rest = asn1utils.try_decode_pyasn1(
         value.asOctets(), CertProfileValueAsn1()
     )
-    profiles: CertProfileValueAsn1
 
     if rest != b"":
         raise BadAsn1Data("CertProfileValue")

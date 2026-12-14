@@ -527,8 +527,7 @@ def load_public_key_from_file(filepath: str) -> PublicKey:  # noqa: D417 for RF 
     """
     der_data = utils.load_and_decode_pem_file(filepath)
 
-    spki, rest = asn1utils.try_decode_pyasn1(der_data, rfc5280.SubjectPublicKeyInfo())  # type: ignore
-    spki: rfc5280.SubjectPublicKeyInfo
+    spki, rest = asn1utils.try_decode_pyasn1(der_data, rfc5280.SubjectPublicKeyInfo())
     if rest != b"":
         raise BadAsn1Data("SubjectPublicKeyInfo")
 

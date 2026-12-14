@@ -316,10 +316,9 @@ def get_crl_dpn(
     if extn_val is None:
         return None
     crl_dp_pyasn1, _ = asn1utils.try_decode_pyasn1(
-        extn_val["extnValue"].asOctets(),  # type: ignore
+        extn_val["extnValue"].asOctets(),
         rfc5280.CRLDistributionPoints(),
     )
-    crl_dp_pyasn1: rfc5280.CRLDistributionPoints
     return crl_dp_pyasn1
 
 
@@ -341,8 +340,7 @@ def get_issuing_distribution_point(
     if extn_val is None:
         return None
     idp_pyasn1, _ = asn1utils.try_decode_pyasn1(
-        extn_val["extnValue"].asOctets(),  # type: ignore
+        extn_val["extnValue"].asOctets(),
         rfc5280.IssuingDistributionPoint(),
     )
-    idp_pyasn1: rfc5280.IssuingDistributionPoint
     return idp_pyasn1

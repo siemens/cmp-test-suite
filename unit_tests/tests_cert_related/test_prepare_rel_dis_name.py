@@ -45,9 +45,8 @@ class TestPrepareRelDisName(unittest.TestCase):
         cm = ",".join(names)
         value = prepare_relative_distinguished_name(cm)
         der_data = encode_to_der(value)
-        dec_value, rest = try_decode_pyasn1(der_data, rfc5280.RelativeDistinguishedName())  # type: ignore
+        dec_value, rest = try_decode_pyasn1(der_data, rfc5280.RelativeDistinguishedName())
         self.assertEqual(b"", rest)
-        dec_value: rfc5280.RelativeDistinguishedName
         validate_relative_name_for_correct_data_types(dec_value)
 
     def test_prepare_invalid_name(self):
@@ -62,8 +61,7 @@ class TestPrepareRelDisName(unittest.TestCase):
                 attr = prepare_relative_distinguished_name(data, invalid_type=True)
                 der_data = encode_to_der(attr)
                 with self.assertRaises(BadAsn1Data):
-                    dec_data, rest = try_decode_pyasn1(der_data, rfc5280.RelativeDistinguishedName())  # type: ignore
-                    dec_data: rfc5280.RelativeDistinguishedName
+                    dec_data, rest = try_decode_pyasn1(der_data, rfc5280.RelativeDistinguishedName())
                     validate_relative_name_for_correct_data_types(
                         dec_data,
                     )
@@ -84,7 +82,6 @@ class TestPrepareRelDisName(unittest.TestCase):
                 der_data = encode_to_der(attr)
                 with self.assertRaises(BadAsn1Data):
                     dec_data, rest = try_decode_pyasn1(der_data, rfc5280.RelativeDistinguishedName())
-                    dec_data: rfc5280.RelativeDistinguishedName
                     validate_relative_name_for_correct_data_types(
                         dec_data,
                     )
@@ -105,7 +102,6 @@ class TestPrepareRelDisName(unittest.TestCase):
                 der_data = encode_to_der(attr)
                 with self.assertRaises(BadAsn1Data):
                     dec_data, rest = try_decode_pyasn1(der_data, rfc5280.RelativeDistinguishedName())
-                    dec_data: rfc5280.RelativeDistinguishedName
                     validate_relative_name_for_correct_data_types(
                         dec_data,
                     )
@@ -123,7 +119,6 @@ class TestPrepareRelDisName(unittest.TestCase):
                 der_data = encode_to_der(attr)
                 with self.assertRaises(BadAsn1Data):
                     dec_data, rest = try_decode_pyasn1(der_data, rfc5280.RelativeDistinguishedName())
-                    dec_data: rfc5280.RelativeDistinguishedName
                     validate_relative_name_for_correct_data_types(
                         dec_data,
                     )
