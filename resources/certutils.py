@@ -512,7 +512,7 @@ def build_cert_chain_from_dir(  # noqa D417 undocumented-param
 
 @keyword(name="Validate CMP ExtendedKeyUsage")
 def validate_cmp_extended_key_usage(  # noqa D417 undocumented-param
-    cert: rfc9480.CMPCertificate, ext_key_usages: str, strictness: Union[str, int]
+    cert: rfc9480.CMPCertificate, ext_key_usages: str, strictness: Strint
 ):
     """Validate the `ExtendedKeyUsage` extension of a provided certificate object.
 
@@ -615,7 +615,7 @@ def _validate_key_usage(expected_usage: str, given_usage: rfc5280.KeyUsage, same
 
 @keyword(name="Validate KeyUsage")
 def validate_key_usage(  # noqa D417 undocumented-param
-    cert: rfc9480.CMPCertificate, key_usages: str, strictness: Union[str, int]
+    cert: rfc9480.CMPCertificate, key_usages: str, strictness: Strint
 ) -> None:
     """Validate the `KeyUsage` extension of a provided certificate object.
 
@@ -1908,8 +1908,8 @@ def validate_if_certificate_is_revoked(  # noqa D417 undocumented-param
     ocsp_url: Optional[str] = None,
     crl_url: Optional[str] = None,
     crl_file_path: Optional[str] = None,
-    ocsp_timeout: Union[str, int] = 20,
-    crl_timeout: Union[str, int] = 20,
+    ocsp_timeout: Strint = 20,
+    crl_timeout: Strint = 20,
     allow_request_failure: bool = False,
     allow_ocsp_unknown: bool = False,
     allow_no_crl_urls: bool = False,

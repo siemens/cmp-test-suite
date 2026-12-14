@@ -11,7 +11,7 @@ Either has functionality to verify signatures of PKIMessages or certificates.
 """
 
 import logging
-from typing import Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Iterable, List, Optional, Sequence, Tuple
 
 from cryptography.exceptions import InvalidSignature
 from pyasn1.codec.der import decoder, encoder
@@ -47,7 +47,7 @@ from resources.oidutils import (
     id_ce_altSignatureValue,
     id_ce_subjectAltPublicKeyInfo,
 )
-from resources.typingutils import CertOrCerts, VerifyKey
+from resources.typingutils import CertOrCerts, Strint, VerifyKey
 
 
 def verify_cert_hybrid_signature(  # noqa D417 undocumented-param
@@ -559,7 +559,7 @@ def may_extract_alt_key_from_cert(  # noqa: D417 Missing argument descriptions i
     cert: rfc9480.CMPCertificate,
     other_certs: Optional[List[rfc9480.CMPCertificate]] = None,
     load_chain: bool = False,
-    timeout: Union[int, str] = 20,
+    timeout: Strint = 20,
 ) -> Optional[PQSignaturePublicKey]:
     """May extract the alternative public key from a certificate.
 

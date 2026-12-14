@@ -82,7 +82,16 @@ from resources.oidutils import (
     TRAD_STR_OID_TO_KEY_NAME,
 )
 from resources.suiteenums import KeySaveType
-from resources.typingutils import PrivateKey, PublicKey, SignKey, TradPrivateKey, TradSignKey, TradVerifyKey, VerifyKey
+from resources.typingutils import (
+    PrivateKey,
+    PublicKey,
+    SignKey,
+    Strint,
+    TradPrivateKey,
+    TradSignKey,
+    TradVerifyKey,
+    VerifyKey,
+)
 
 
 def save_key(  # noqa: D417 undocumented-params
@@ -1260,7 +1269,7 @@ def _get_index(
 def modify_pq_stateful_sig_private_key(  # noqa: D417 undocumented-param
     key: PQHashStatefulSigPrivateKey,
     last_index: bool = False,
-    index: Optional[Union[str, int]] = None,
+    index: Optional[Strint] = None,
     used_index: bool = False,
 ) -> PQHashStatefulSigPrivateKey:
     """Modify a PQ stateful signature key index to exhaust its keys or reuse a used key.

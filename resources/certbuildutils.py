@@ -2862,7 +2862,7 @@ def prepare_issuer_and_serial_number(  # noqa D417 undocumented-param
     modify_serial_number: bool = False,
     modify_issuer: bool = False,
     issuer: Optional[str] = None,
-    serial_number: Optional[Union[str, int]] = None,
+    serial_number: Optional[Strint] = None,
 ) -> rfc5652.IssuerAndSerialNumber:
     """Extract issuer and serial number from a certificate.
 

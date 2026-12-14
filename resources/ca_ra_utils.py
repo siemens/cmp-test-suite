@@ -1252,7 +1252,7 @@ def _verify_ra_verified(
 def verify_popo_for_cert_request(  # noqa: D417 Missing argument descriptions in the docstring
     pki_message: PKIMessageTMP,
     allowed_ra_dir: str = "data/trusted_ras",
-    cert_req_index: Union[int, str] = 0,
+    cert_req_index: Strint = 0,
     must_have_ra_eku_set: bool = True,
     verify_ra_verified: bool = True,
     verify_cert_chain: bool = True,
@@ -2130,7 +2130,7 @@ def respond_to_cert_req_msg(  # noqa: D417 Missing argument descriptions in the 
 
 @keyword(name="Verify Signature POP For PKI Request")
 def verify_sig_pop_for_pki_request(  # noqa: D417 Missing argument descriptions in the docstring
-    pki_message: PKIMessageTMP, cert_index: Union[int, str] = 0
+    pki_message: PKIMessageTMP, cert_index: Strint = 0
 ) -> None:
     """Verify the POP in the PKIMessage.
 
@@ -3691,12 +3691,12 @@ def build_popdecc_from_request(  # noqa D417 undocumented-param
     ca_key: Optional[ECDHPrivateKey] = None,
     rand_int: Optional[int] = None,
     cert_req_id: Optional[int] = None,
-    request_index: Union[int, str] = 0,
-    expected_size: Union[str, int] = 1,
+    request_index: Strint = 0,
+    expected_size: Strint = 1,
     set_header_fields: bool = True,
     rand_sender: Optional[str] = "CN=CMP-Test-Suite",
     bad_witness: bool = False,
-    for_pvno: Optional[Union[str, int]] = None,
+    for_pvno: Optional[Strint] = None,
     **kwargs,
 ) -> Tuple[PKIMessageTMP, int]:
     """Build a PKIMessage for a POPDecryptionChallenge message.
