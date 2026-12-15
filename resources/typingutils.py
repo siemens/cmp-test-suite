@@ -11,6 +11,7 @@ easier to understand and work with.
 
 from typing import List, Optional, Sequence, Tuple, Union
 
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric.dh import DHPrivateKey, DHPublicKey
 from cryptography.hazmat.primitives.asymmetric.dsa import DSAPrivateKey, DSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey, EllipticCurvePublicKey
@@ -134,6 +135,10 @@ CertOrCerts = Union[rfc9480.CMPCertificate, Sequence[rfc9480.CMPCertificate]]
 # Often can either an utf-8 string or a hey string or a bytes object be used,
 # to parse a shared secret or a key.
 OptSecret = Optional[Union[str, bytes]]
+
+# A hash algorithm, given as its name, a `cryptography` `HashAlgorithm` instance, or `None`.
+# `None` means "auto-detect/no hash specified".
+HashAlgOrNone = Union[str, hashes.HashAlgorithm, None]
 
 # All recipient info types supported by the CMP protocol.
 # This type is used to ensure that all recipient info types are handled correctly
