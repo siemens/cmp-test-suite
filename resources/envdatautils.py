@@ -2014,7 +2014,7 @@ def _prepare_aes_warp_alg_id(
 @keyword(name="Prepare PasswordRecipientInfo")
 def prepare_password_recipient_info(  # noqa D417 undocumented-param
     password: Union[str, bytes],
-    version: Union[str, int] = 3,
+    version: Strint = 3,
     cek: Optional[bytes] = None,
     kdf_name: str = "pbkdf2",
     bad_encrypted_key: bool = False,

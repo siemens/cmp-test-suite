@@ -52,7 +52,7 @@ from resources.oidutils import (
     SYMMETRIC_ENCR_ALG_NAME_2_OID,
     id_KemBasedMac,
 )
-from resources.typingutils import OptSecret, SignKey
+from resources.typingutils import OptSecret, SignKey, Strint
 
 
 @keyword(name="Prepare AlgorithmIdentifier")
@@ -202,9 +202,9 @@ def prepare_kdf_alg_id(  # noqa D417 undocumented-param
     kdf_name: str,
     fill_rand_params: bool = False,
     salt: OptSecret = None,
-    iterations: Union[int, str] = 100000,
+    iterations: Strint = 100000,
     *,
-    length: Union[int, str] = 32,
+    length: Strint = 32,
     hash_alg: str = "sha256",
 ) -> rfc9480.AlgorithmIdentifier:
     """Prepare an AlgorithmIdentifier for the specified KDF algorithm.

@@ -951,7 +951,7 @@ def fetch_value_from_location(location: str, timeout: Optional[Union[str, int]] 
 
 
 def load_certificate_from_uri(  # noqa: D417 Missing argument description in the docstring
-    uri: Union[str, char.IA5String], load_chain: bool = False, timeout: Union[str, int] = 20
+    uri: Union[str, char.IA5String], load_chain: bool = False, timeout: Strint = 20
 ) -> List[rfc9480.CMPCertificate]:
     """Get the related certificate using the provided URI.
 
