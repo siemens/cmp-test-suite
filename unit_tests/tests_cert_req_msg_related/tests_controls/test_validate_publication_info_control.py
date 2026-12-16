@@ -36,8 +36,7 @@ class TestValidatePublicationInfoControl(unittest.TestCase):
 
         # All univ.Any values have to be encoded to DER and decoded to be validated able.
         der_data = try_encode_pyasn1(attr_info_val)
-        obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue()) # type: ignore
-        obj: rfc9480.AttributeTypeAndValue
+        obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
         self.assertEqual(rest, b"")
 
         controls = rfc9480.Controls()
@@ -56,7 +55,6 @@ class TestValidatePublicationInfoControl(unittest.TestCase):
         # All univ.Any values have to be encoded to DER and decoded to be validated able.
         der_data = try_encode_pyasn1(attr_info_val)
         obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
-        obj: rfc9480.AttributeTypeAndValue
         self.assertEqual(rest, b"")
         controls = rfc9480.Controls()
         with self.assertRaises(ValueError) as context:
@@ -85,7 +83,6 @@ class TestValidatePublicationInfoControl(unittest.TestCase):
         # All univ.Any values have to be encoded to DER and decoded to be validated able.
         der_data = try_encode_pyasn1(attr_info_val)
         obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
-        obj: rfc9480.AttributeTypeAndValue
         self.assertEqual(rest, b"")
         controls = rfc9480.Controls()
         controls.append(obj)
@@ -114,8 +111,7 @@ class TestValidatePublicationInfoControl(unittest.TestCase):
 
         # All univ.Any values have to be encoded to DER and decoded to be validated able.
         der_data = try_encode_pyasn1(attr_info_val)
-        obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue()) # type: ignore
-        obj: rfc9480.AttributeTypeAndValue
+        obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
         self.assertEqual(rest, b"")
 
         controls = rfc9480.Controls()
@@ -147,7 +143,6 @@ class TestValidatePublicationInfoControl(unittest.TestCase):
         # All univ.Any values have to be encoded to DER and decoded to be validated able.
         der_data = try_encode_pyasn1(attr_info_val)
         obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
-        obj: rfc9480.AttributeTypeAndValue
         self.assertEqual(rest, b"")
         controls = rfc9480.Controls()
         controls.append(obj)
@@ -171,7 +166,6 @@ class TestValidatePublicationInfoControl(unittest.TestCase):
         # All univ.Any values have to be encoded to DER and decoded to be validated able.
         der_data = try_encode_pyasn1(attr_info_val)
         obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
-        obj: rfc9480.AttributeTypeAndValue
         self.assertEqual(rest, b"")
 
         controls = rfc9480.Controls()

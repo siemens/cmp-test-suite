@@ -20,6 +20,7 @@ from pyasn1.error import PyAsn1Error
 from robot.api.deco import keyword, not_keyword
 
 from resources import cmputils
+from resources.typingutils import Strint
 
 
 @keyword(name="HTTP Response Contains PKIMessage")
@@ -91,9 +92,9 @@ def start_ssl_server(  # noqa: D417 Missing argument descriptions in the docstri
     server_key: str,
     client_ca: str,
     host: str = "0.0.0.0",
-    port: Union[str, int] = 8443,
+    port: Strint = 8443,
     *,
-    timeout: Union[str, int] = 20,
+    timeout: Strint = 20,
     password: Optional[str] = None,
 ) -> Optional[bytes]:
     """Start a TLS server that listens for incoming connections and processes data.
@@ -176,7 +177,7 @@ def start_ssl_server(  # noqa: D417 Missing argument descriptions in the docstri
 
 @keyword("Start Unsafe TCP Server")
 def start_unsafe_tcp_server(  # noqa: D417 Missing argument descriptions in the docstring
-    host: str = "0.0.0.0", port: Union[str, int] = 8443, timeout: Union[str, int] = 20
+    host: str = "0.0.0.0", port: Strint = 8443, timeout: Strint = 20
 ):
     """Start a TCP `UNSAFE` server that listens for incoming connections and processes data.
 

@@ -509,10 +509,9 @@ def _validate_is_ca_cert(extensions: rfc9480.Extensions) -> bool:
     extn = certextractutils.get_extension(extensions, rfc5280.id_ce_basicConstraints)
     if extn is None:
         return False
-    ca_extn, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.BasicConstraints())  # type: ignore
+    ca_extn, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.BasicConstraints())
     if rest:
         raise BadAsn1Data("`BasicConstraints`")
-    ca_extn: rfc5280.BasicConstraints
     return ca_extn["cA"]
 
 
