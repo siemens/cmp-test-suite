@@ -11,6 +11,7 @@ easier to understand and work with.
 
 from typing import List, Optional, Sequence, Tuple, Union
 
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric.dh import DHPrivateKey, DHPublicKey
 from cryptography.hazmat.primitives.asymmetric.dsa import DSAPrivateKey, DSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey, EllipticCurvePublicKey
@@ -19,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey, X448PublicKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
-from pyasn1_alt_modules import rfc5280, rfc5652, rfc6402, rfc9480, rfc9629
+from pyasn1_alt_modules import rfc4211, rfc5280, rfc5652, rfc6402, rfc9480, rfc9629
 
 from pq_logic.hybrid_structures import DeltaCertificateDescriptor, DeltaCertificateRequestValue
 from pq_logic.keys.abstract_pq import (
@@ -135,6 +136,10 @@ CertOrCerts = Union[rfc9480.CMPCertificate, Sequence[rfc9480.CMPCertificate]]
 # to parse a shared secret or a key.
 OptSecret = Optional[Union[str, bytes]]
 
+# A hash algorithm, given as its name, a `cryptography` `HashAlgorithm` instance, or `None`.
+# `None` means "auto-detect/no hash specified".
+HashAlgOrNone = Union[str, hashes.HashAlgorithm, None]
+
 # All recipient info types supported by the CMP protocol.
 # This type is used to ensure that all recipient info types are handled correctly
 # in CMP-related operations.
@@ -175,6 +180,10 @@ CertRequestType = Union[
     rfc6402.CertificationRequest,
     DeltaCertificateRequestValue,
 ]
+
+# A single `CertReqMsg`, or a list of them, as accepted by functions that normalize the
+# input into a list before building a `CertReqMessages` body (e.g., via `utils.ensure_list`).
+CertReqMsgsType = Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]
 
 CertRelatedType = Union[
     rfc9480.CMPCertificate,

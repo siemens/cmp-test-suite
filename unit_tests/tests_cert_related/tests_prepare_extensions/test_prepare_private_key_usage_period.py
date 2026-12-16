@@ -26,8 +26,7 @@ class TestPreparePrivateKeyUsagePeriod(unittest.TestCase):
 
         self.assertEqual(rfc5280.id_ce_privateKeyUsagePeriod, extn["extnID"])
         self.assertEqual(True, extn["critical"])
-        dec, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.PrivateKeyUsagePeriod())  # type: ignore
-        dec: rfc5280.PrivateKeyUsagePeriod
+        dec, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.PrivateKeyUsagePeriod())
         self.assertEqual(b"", rest)
         self.assertTrue(dec["notBefore"].isValue)
         self.assertTrue(dec["notAfter"].isValue)
@@ -45,8 +44,7 @@ class TestPreparePrivateKeyUsagePeriod(unittest.TestCase):
 
         self.assertEqual(rfc5280.id_ce_privateKeyUsagePeriod, extn["extnID"])
         self.assertEqual(False, extn["critical"])
-        dec, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.PrivateKeyUsagePeriod())  # type: ignore
-        dec: rfc5280.PrivateKeyUsagePeriod
+        dec, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.PrivateKeyUsagePeriod())
         self.assertEqual(b"", rest)
         self.assertTrue(dec["notBefore"].isValue)
         self.assertFalse(dec["notAfter"].isValue)
@@ -64,8 +62,7 @@ class TestPreparePrivateKeyUsagePeriod(unittest.TestCase):
 
         self.assertEqual(rfc5280.id_ce_privateKeyUsagePeriod, extn["extnID"])
         self.assertEqual(False, extn["critical"])
-        dec, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.PrivateKeyUsagePeriod())  # type: ignore
-        dec: rfc5280.PrivateKeyUsagePeriod
+        dec, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.PrivateKeyUsagePeriod())
         self.assertEqual(b"", rest)
         self.assertFalse(dec["notBefore"].isValue)
         self.assertTrue(dec["notAfter"].isValue)

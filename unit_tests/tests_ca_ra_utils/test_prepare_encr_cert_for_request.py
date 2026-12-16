@@ -74,7 +74,7 @@ class TestPrepareEncrCertForRequest(unittest.TestCase):
         enc_cert, rest = try_decode_pyasn1(der_data, target)
         if rest:
             raise ValueError("The data could not be decoded correctly.")
-        return cert, enc_cert # type: ignore
+        return cert, enc_cert
 
     def test_prepare_enc_cert_with_ml_kem(self):
         """

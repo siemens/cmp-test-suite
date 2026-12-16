@@ -95,7 +95,6 @@ class TestMockCAChallengeHandler(unittest.TestCase):
         self.assertEqual(response["header"]["transactionID"].asOctets(), tx_id)
         der_data = try_encode_pyasn1(response)
         response, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
-        response: PKIMessageTMP
         self.assertEqual(rest, b"")
 
         client_out = process_pkimessage_with_popdecc(response, ee_key=key)
@@ -135,7 +134,6 @@ class TestMockCAChallengeHandler(unittest.TestCase):
         self.assertEqual(response["header"]["transactionID"].asOctets(), tx_id)
         der_data = try_encode_pyasn1(response)
         response, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
-        response: PKIMessageTMP
         self.assertEqual(rest, b"")
 
         client_out = process_pkimessage_with_popdecc(response, ee_key=key)
@@ -174,7 +172,6 @@ class TestMockCAChallengeHandler(unittest.TestCase):
         self.assertEqual(response["header"]["transactionID"].asOctets(), tx_id)
         der_data = try_encode_pyasn1(response)
         response, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
-        response: PKIMessageTMP
         self.assertEqual(rest, b"")
         pub_key = load_public_key_from_cert(response["extraCerts"][0])
         self.assertIsInstance(pub_key, Ed25519PublicKey)
