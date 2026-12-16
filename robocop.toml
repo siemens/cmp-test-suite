@@ -27,6 +27,8 @@ ignore = [
 
 configure = [
     "line-too-long.line_length=160",
+    # The stateful signature matrix passes independent scenario flags to its keywords.
+    "too-many-required-arguments.max_args=8",
     # These keywords intentionally embed CMP/ASN.1 field names verbatim (e.g. senderNonce,
     # messageTime, extraCerts, recipNonce, regInfo, reqInfo, statusString), matching the
     # names used throughout the Python codebase. Renaming them would mean touching

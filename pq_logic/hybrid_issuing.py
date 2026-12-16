@@ -158,7 +158,7 @@ def build_cert_from_catalyst_request(  # noqa: D417 Missing argument description
     request: PKIMessageTMP,
     ca_cert: rfc9480.CMPCertificate,
     ca_key: SignKey,
-    cert_index: Union[str, int] = 0,
+    cert_index: Strint = 0,
     hash_alg: str = "sha256",
     use_rsa_pss: bool = True,
     bad_sig: bool = False,
@@ -312,7 +312,7 @@ def _compute_second_pop_catalyst(
     sig_alg = prepare_alg_ids.prepare_sig_alg_id(signing_key=alt_key, use_rsa_pss=use_rsa_pss, hash_alg=hash_alg)
     alt_sig_id_extn = catalyst_logic.prepare_alt_sig_alg_id_extn(alg_id=sig_alg, critical=False)
     alt_spki = catalyst_logic.prepare_subject_alt_public_key_info_extn(
-        alt_key.public_key(),  # type: ignore
+        alt_key.public_key(),
         critical=False,
     )
     cert_request["certTemplate"]["extensions"].append(alt_sig_id_extn)
@@ -502,7 +502,7 @@ def _cast_to_composite_sig_private_key(
 def prepare_catalyst_cert_req_msg_approach(  # noqa: D417 Missing argument descriptions in the docstring
     first_key: Union[PQKEMPrivateKey, TradSignKey, PQSignaturePrivateKey],
     alt_key: Union[PQSignaturePrivateKey, TradSignKey, PQKEMPrivateKey],
-    cert_req_id: Union[int, str] = 0,
+    cert_req_id: Strint = 0,
     hash_alg: str = "sha256",
     subject: str = "CN=CMP Catalyst Test",
     use_rsa_pss: bool = True,
@@ -550,7 +550,7 @@ def prepare_catalyst_cert_req_msg_approach(  # noqa: D417 Missing argument descr
         cert_req["certTemplate"]["extensions"].append(extn)
         data = encoder.encode(cert_req)
         sig_alg = prepare_alg_ids.prepare_sig_alg_id(
-            signing_key=comp_key,  # type: ignore
+            signing_key=comp_key,
             use_rsa_pss=use_rsa_pss,
             hash_alg=hash_alg,
         )
@@ -602,7 +602,7 @@ def prepare_catalyst_cert_req_msg_approach(  # noqa: D417 Missing argument descr
 
     elif isinstance(alt_key, PQKEMPrivateKey) and isinstance(first_key, TradSignKey):
         extn = catalyst_logic.prepare_subject_alt_public_key_info_extn(
-            alt_key.public_key(),  # type: ignore
+            alt_key.public_key(),
             critical=False,
         )
         cert_template["extensions"].append(extn)
@@ -870,7 +870,7 @@ def build_catalyst_signed_cert_from_req(  # noqa: D417 Missing argument descript
     ca_cert: rfc9480.CMPCertificate,
     ca_key: SignKey,
     alt_key: Optional[Union[PQSignaturePrivateKey, TradSignKey]] = None,
-    cert_index: Optional[Union[str, int]] = None,
+    cert_index: Optional[Strint] = None,
     hash_alg: str = "sha256",
     use_rsa_pss: bool = True,
     allow_chosen_sig_alg: bool = True,
@@ -1006,8 +1006,8 @@ def build_cert_discovery_cert_from_p10cr(  # noqa: D417 Missing argument descrip
     ca_cert: rfc9480.CMPCertificate,
     ca_key: SignKey,
     url: str,
-    serial_number: Union[int, str],
-    max_freshness_seconds: Union[int, str] = 500,
+    serial_number: Strint,
+    max_freshness_seconds: Strint = 500,
     load_chain: bool = False,
     set_other_cert_vals: bool = True,
     **kwargs,

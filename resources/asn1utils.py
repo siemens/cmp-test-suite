@@ -54,15 +54,14 @@ A few points to make it easier to navigate through PyASN1's own stringified nota
 
 import logging
 from datetime import datetime
-from typing import Any, List, Optional, Tuple, Union
+from typing import Any, List, Optional, Tuple, TypeVar, Union
 
 from pyasn1.codec.der import decoder, encoder
 from pyasn1.type import base, univ
-from pyasn1.type.base import Asn1Item, Asn1Type
+from pyasn1.type.base import Asn1Item
 from pyasn1.type.univ import BitString
 from robot.api.deco import not_keyword
 
-from resources.asn1_structures import PKIMessageTMP
 from resources.exceptions import BadAsn1Data
 from resources.typingutils import Strint
 
@@ -320,9 +319,9 @@ def get_asn1_value_as_number(  # noqa D417 undocumented-param
     """
     result = get_asn1_value(asn1_obj, query)
     if decode:
-        decoded, _rest = decoder.decode(result)  # type: ignore
+        decoded, _rest = decoder.decode(result)
     else:
-        decoded = result  # type: ignore
+        decoded = result
     return int(decoded)  # type: ignore
 
 
@@ -348,7 +347,7 @@ def get_asn1_value_as_bytes(asn1_obj: base.Asn1Type, query: str) -> bytes:  # no
     | ${bytes_val}= | Get Asn1 Value As Bytes | ${asn1_obj} | query=header.transactionID |
 
     """
-    result = get_asn1_value(asn1_obj, query)  # type: ignore
+    result = get_asn1_value(asn1_obj, query)
     return result.asOctets()  # type: ignore
 
 
@@ -698,7 +697,7 @@ def asn1_compare_named_values(  # noqa D417 undocumented-param
         else:
             result = exclusive
     else:
-        other_asn1_object = asn1_get_named_value(asn1_object=asn1_object.__class__, value_name=values)  # type: ignore
+        other_asn1_object = asn1_get_named_value(asn1_object=asn1_object.__class__, value_name=values)
         result = other_asn1_object == asn1_object
 
     if not result:
@@ -731,21 +730,22 @@ def encode_to_der(  # noqa D417 undocumented-param
     """
     return encoder.encode(asn1_structure)
 
+# This type variable matches any subclass of Asn1Item. It lets type checkers verify that
+# try_decode_pyasn1's return value is the same concrete type as asn1_spec, not just Asn1Item.
+AsnT = TypeVar("AsnT", bound=Asn1Item)
+
 
 @not_keyword
 def try_decode_pyasn1(
-    data: Union[bytes, univ.Any, univ.OctetString], asn1_spec: Asn1Type, for_nested: bool = False, verbose: bool = False
-) -> Tuple[Asn1Item, bytes]:
+    data: Union[bytes, univ.Any, univ.OctetString], asn1_spec: AsnT, verbose: bool = False
+) -> Tuple[AsnT, bytes]:
     """Try to decode a DER-encoded data using the provided ASN.1 specification.
 
     :param data: The DER-encoded data to decode.
     :param asn1_spec: The PyASN1 specification to use for decoding.
-    :param for_nested: If True, the function will return the decoded data and not the rest of the data.
     :param verbose: If `True`, the remainder of the data will be included in the error message.
     :return: The decoded PyASN1 object.
     """
-    from resources.cmputils import parse_pkimessage  # pylint: disable=import-outside-toplevel
-
     if isinstance(data, univ.Any):
         der_data = data.asOctets()
     elif isinstance(data, univ.OctetString):
@@ -756,10 +756,6 @@ def try_decode_pyasn1(
         raise TypeError(f"Expected bytes, got {type(data)}")
 
     try:
-        if for_nested:
-            out = parse_pkimessage(der_data)
-            _, rest = decoder.decode(der_data, PKIMessageTMP())
-            return out, rest
         return decoder.decode(der_data, asn1_spec)
     except Exception:  # pylint: disable=broad-except
         remainder = f"Remainder: {der_data.hex()}" if verbose else ""

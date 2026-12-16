@@ -37,7 +37,6 @@ class TestAddRegInfoToPkiMessage(unittest.TestCase):
         self.assertEqual(len(cert_req_msg["regInfo"]), 1)
         der_data = try_encode_pyasn1(result)
         obj, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
-        obj: PKIMessageTMP
         self.assertEqual(rest, b"")
 
         cert_req_msg = get_cert_req_msg_from_pkimessage(obj)

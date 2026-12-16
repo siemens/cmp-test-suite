@@ -1674,7 +1674,7 @@ def _neither_val_is_set(val1: univ.Sequence, val2: univ.Sequence, field_name: st
     return 1, "Both values are set"
 
 
-def verbose_pyasn1_compare(obj1: univ.Sequence, obj2: univ.Sequence, exclude_fields: List[str] = None) -> Tuple[list, list]:
+def verbose_pyasn1_compare(obj1: univ.Sequence, obj2: univ.Sequence, exclude_fields: Optional[List[str]] = None) -> Tuple[list, list]:
     """Compare two pyasn1 objects and print their differences.
 
     :param obj1: The first object to compare.
