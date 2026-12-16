@@ -35,7 +35,7 @@ class TestValidateKurControls(unittest.TestCase):
         der_data = try_encode_pyasn1(kur)
         obj, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
         self.assertEqual(rest, b"")
-        return obj # type: ignore
+        return obj
 
     def test_valid_validate_kur_controls(self):
         """

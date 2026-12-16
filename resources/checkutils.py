@@ -296,7 +296,7 @@ def validate_ca_msg_ca_pubs_field(  # noqa D417 undocumented-param
                 raise ValueError("The PKIMessage did not contain a valid certificate chain")
 
             certutils.verify_cert_chain_openssl(
-                cert_chain=cert_chain,  # type: ignore
+                cert_chain=cert_chain,
                 verbose=verbose,
                 crl_check=crl_check,
             )
@@ -620,7 +620,7 @@ def _verify_senderkid_for_mac(pki_message: PKIMessageTMP, allow_mac_failure: boo
         logging.warning("PKIMessage `sender` did not contain a commonName: %s", sender_name.prettyPrint())
         return
 
-    cm_name = cm_name.removeprefix("CN=")  # type: ignore
+    cm_name = cm_name.removeprefix("CN=")
     if sender_kid_name != cm_name:
         if not allow_mac_failure:
             sender_name_formatted = utils.get_openssl_name_notation(name=sender_name)
@@ -812,7 +812,7 @@ def _get_cert_index(cert: rfc9480.CMPCertificate, cert_id_to_index: Dict[Tuple[s
     :raise KeyError: If the certificate is not found in the cert_id_to_index mapping.
     """
     subject = cert["tbsCertificate"]["subject"]
-    subject_name = utils.get_openssl_name_notation(subject)  # type: ignore
+    subject_name = utils.get_openssl_name_notation(subject)
     subject_name: str
     serial_number = int(cert["tbsCertificate"]["serialNumber"])
     cert_id = (subject_name, serial_number)
@@ -1276,10 +1276,9 @@ def validate_cert_profile_for_ca(  # noqa D417 undocumented-param
     if msg_type not in {"ir", "cr", "kur", "p10cr", "genm"}:
         raise BadRequest(f"`certProfile` should not be present in {msg_type} messages!")
 
-    profiles, rest = asn1utils.try_decode_pyasn1(  # type: ignore
+    profiles, rest = asn1utils.try_decode_pyasn1(
         value.asOctets(), CertProfileValueAsn1()
     )
-    profiles: CertProfileValueAsn1
 
     if rest != b"":
         raise BadAsn1Data("CertProfileValue")

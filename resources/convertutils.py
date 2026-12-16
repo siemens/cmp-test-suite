@@ -214,7 +214,7 @@ def copy_asn1_certificate(
         "signatureAlgorithm", decoder.decode(signature_algorithm, asn1Spec=rfc5280.AlgorithmIdentifier())[0]
     )
     target.setComponentByName("signature", decoded_signature)
-    return target  # type: ignore
+    return target
 
 
 @not_keyword
