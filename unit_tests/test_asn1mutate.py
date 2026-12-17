@@ -58,6 +58,13 @@ class ComplexSchema(univ.Sequence):
         ))
     )
 
+class DefaultNode(univ.Sequence):
+    """Minimal structure with a DEFAULT field, which DER omits when it holds the default value"""
+    componentType = namedtype.NamedTypes(
+        namedtype.NamedType('id', univ.Integer()),
+        namedtype.DefaultedNamedType('flag', univ.Boolean(False))
+    )
+
 class TestASN1Mutate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -388,6 +395,46 @@ class TestASN1Mutate(unittest.TestCase):
         encoder.encode(mutated)
 
 
+
+
+    def test_clone_everything_optional_keeps_default(self):
+        """
+        GIVEN a pyasn1 object with a DEFAULT field explicitly set to its default value
+        WHEN we project its values onto a schema clone with everything_optional=True
+        THEN the field stays defaulted and the DER encoding is identical to the original
+
+        before:
+        root (DefaultNode/Seq)  ┆  Ⓣ UNI/16c
+        └── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+        └── ∅ flag (Boolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0), True(1)  ┆  § Allowed 0, 1
+        after:
+        root (MutatedDefaultNode/Seq)  ┆  Ⓣ UNI/16c
+        └── ∅ id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
+        └── ∅ flag (MutatedBoolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0), True(1)  ┆  § Allowed 0, 1
+        """
+        node = DefaultNode()
+        node['id'] = 1
+        node['flag'] = False
+        dump_asn1_schema(node)
+        cloned = clone_schema(node, everything_optional=True)
+        dump_asn1_schema(cloned)
+
+        self.assertTrue(cloned.componentType['flag'].isDefaulted)
+        mutated = project_values(node, cloned)
+        self.assertEqual(encoder.encode(mutated), encoder.encode(node))
+
+
+    def test_clone_everything_optional_keeps_defaults_pkimessage(self):
+        """
+        GIVEN a pyasn1 PKIMessage whose certificates have DEFAULT fields (e.g. Extension.critical)
+        WHEN we project its values onto a schema clone with everything_optional=True
+        THEN the DER encoding is identical to the original
+        """
+        raw = load_and_decode_pem_file("data/cmp-sample-reject.pem")
+        pkimessage = parse_pkimessage(raw)
+
+        mutated = project_values(pkimessage, clone_schema(pkimessage, everything_optional=True))
+        self.assertEqual(encoder.encode(mutated), encoder.encode(pkimessage))
 
 
     def test_mutate_pkimessage_remove_constraints(self):

@@ -47,7 +47,11 @@ def clone_schema(obj, prefix="Mutated", remove_constraints=False,
                         everything_optional, substitutions, path
                     )
 
-                target_cls = namedtype.OptionalNamedType if everything_optional else nt.__class__
+                # A DEFAULT field must stay defaulted and keep its default value, otherwise DER would start
+                # encoding values that equal the default (e.g. Extension.critical=FALSE).
+                if nt.isDefaulted:
+                    cloned_inner = cloned_inner.clone(nt.getType())
+                target_cls = namedtype.OptionalNamedType if everything_optional and not nt.isDefaulted else nt.__class__
                 temp_components.append(target_cls(name, cloned_inner))
             new_components = namedtype.NamedTypes(*temp_components)
 
