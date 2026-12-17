@@ -21,8 +21,7 @@ def _decode_distribution_point(distribution_point: rfc5280.DistributionPointName
     :return: The decoded DistributionPoint object and any remaining data.
     """
     der_data = try_encode_pyasn1(distribution_point)
-    distribution_point, rest = try_decode_pyasn1(der_data, rfc5280.DistributionPointName())  # type: ignore
-    distribution_point: rfc5280.DistributionPointName
+    distribution_point, rest = try_decode_pyasn1(der_data, rfc5280.DistributionPointName())
     return distribution_point, rest
 
 class TestPrepareDistributionPoint(unittest.TestCase):

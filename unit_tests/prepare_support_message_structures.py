@@ -98,7 +98,9 @@ def build_pkimessage_root_ca_key_update_content(
     return pki_message
 
 
-def prepare_genp_controls(rsa_key_len: int= None, alg_id: rfc9480.AlgorithmIdentifier=None) -> rfc9480.Controls:
+def prepare_genp_controls(
+    rsa_key_len: Optional[int] = None, alg_id: Optional[rfc9480.AlgorithmIdentifier] = None
+) -> rfc9480.Controls:
     """Prepare a `Controls` structure for inclusion in a general response PKIMessage.
 
     :param rsa_key_len: Optional desired RSA key length to include in the controls.
@@ -125,7 +127,7 @@ def prepare_genp_controls(rsa_key_len: int= None, alg_id: rfc9480.AlgorithmIdent
     return controls
 
 def prepare_cert_req_template_content(
-        cert_template: rfc9480.CertTemplate, key_spec: rfc9480.Controls = None
+        cert_template: rfc9480.CertTemplate, key_spec: Optional[rfc9480.Controls] = None
 ) -> rfc9480.CertReqTemplateValue:
     """Prepare a `CertReqTemplateValue` structure for a certificate request.
 
@@ -142,7 +144,7 @@ def prepare_cert_req_template_content(
 
 
 def build_genp_cert_req_template_content(
-        cert_req_template_content: rfc9480.CertReqTemplateValue = None
+        cert_req_template_content: Optional[rfc9480.CertReqTemplateValue] = None
 ) -> PKIMessageTMP:
     """Build a general response PKIMessage for a certificate request template.
 

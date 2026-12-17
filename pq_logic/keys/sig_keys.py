@@ -37,6 +37,7 @@ from pq_logic.keys.abstract_pq import PQSignaturePrivateKey, PQSignaturePublicKe
 from resources.exceptions import InvalidKeyData
 from resources.oid_mapping import compute_hash, sha_alg_name_to_oid
 from resources.oidutils import SLH_DSA_PRE_HASH_NAME_2_OID
+from resources.typingutils import HashAlgOrNone
 
 if importlib.util.find_spec("oqs") is not None:
     import oqs  # pylint: disable=import-error # type: ignore[import]
@@ -351,7 +352,7 @@ class MLDSAPrivateKey(PQSignaturePrivateKey):
     def sign(
         self,
         data: bytes,
-        hash_alg: Union[None, str, hashes.HashAlgorithm] = None,
+        hash_alg: HashAlgOrNone = None,
         ctx: bytes = b"",
         is_prehashed: bool = False,
     ) -> bytes:
@@ -466,7 +467,7 @@ class SLHDSAPublicKey(PQSignaturePublicKey):
         """Check if the name is valid."""
         return name, name.replace("_", "-")
 
-    def check_hash_alg(self, hash_alg: Union[None, str, hashes.HashAlgorithm]) -> Optional[str]:
+    def check_hash_alg(self, hash_alg: HashAlgOrNone) -> Optional[str]:
         """Check if the hash algorithm is valid to be used with SLH-DSA.
 
         :param hash_alg: The hash algorithm to check.
@@ -652,7 +653,7 @@ class SLHDSAPrivateKey(PQSignaturePrivateKey):
         """Check if the name is valid."""
         return name, name.replace("_", "-")
 
-    def check_hash_alg(self, hash_alg: Union[None, str, hashes.HashAlgorithm]) -> Optional[str]:
+    def check_hash_alg(self, hash_alg: HashAlgOrNone) -> Optional[str]:
         """Check if the hash algorithm is valid for the SLH-DSA key.
 
         :param hash_alg: The hash algorithm to check.
@@ -690,7 +691,7 @@ class SLHDSAPrivateKey(PQSignaturePrivateKey):
     def sign(
         self,
         data: bytes,
-        hash_alg: Union[None, str, hashes.HashAlgorithm] = None,
+        hash_alg: HashAlgOrNone = None,
         ctx: bytes = b"",
         is_prehashed: bool = False,
     ) -> bytes:
@@ -829,7 +830,7 @@ class FalconPublicKey(PQSignaturePublicKey):
 
     def check_hash_alg(
         self,
-        hash_alg: Union[None, str, hashes.HashAlgorithm],
+        hash_alg: HashAlgOrNone,
     ) -> Optional[str]:
         """Check if the hash algorithm is valid.
 

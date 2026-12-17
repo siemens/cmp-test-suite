@@ -1257,7 +1257,7 @@ def _verify_ra_verified(
 def verify_popo_for_cert_request(  # noqa: D417 Missing argument descriptions in the docstring
     pki_message: PKIMessageTMP,
     allowed_ra_dir: str = "data/trusted_ras",
-    cert_req_index: Union[int, str] = 0,
+    cert_req_index: Strint = 0,
     must_have_ra_eku_set: bool = True,
     verify_ra_verified: bool = True,
     verify_cert_chain: bool = True,
@@ -1617,8 +1617,7 @@ def validate_enc_key_with_id(
     :param allow_identifier_failure: Whether to allow the identifier failure. Defaults to `False`.
     (MUST be present.)
     """
-    enc_key_with_id, rest = try_decode_pyasn1(data, rfc4211.EncKeyWithID())  # type: ignore
-    enc_key_with_id: rfc4211.EncKeyWithID
+    enc_key_with_id, rest = try_decode_pyasn1(data, rfc4211.EncKeyWithID())
     if rest:
         raise BadAsn1Data("`EncKeyWithID`")
 
@@ -1737,7 +1736,7 @@ def process_encrypted_key(
             expected_raw_data=True,
             for_pop=False,
             kem_cert=kwargs.get("kem_cert"),  # type: ignore
-            hybrid_kem_cert=kwargs.get("hybrid_kem_cert"),  # type: ignore
+            hybrid_kem_cert=kwargs.get("hybrid_kem_cert"),
             kem_key=ca_kem_key,
             hybrid_key=ca_hybrid_kem_key,
         )
@@ -2112,7 +2111,7 @@ def respond_to_cert_req_msg(  # noqa: D417 Missing argument descriptions in the 
             ca_cert=ca_cert,
             hybrid_kem_key=hybrid_kem_key,
             hash_alg=hash_alg,
-            extensions=extensions,  # type: ignore
+            extensions=extensions,
             **kwargs,
         )
 
@@ -2136,7 +2135,7 @@ def respond_to_cert_req_msg(  # noqa: D417 Missing argument descriptions in the 
 
 @keyword(name="Verify Signature POP For PKI Request")
 def verify_sig_pop_for_pki_request(  # noqa: D417 Missing argument descriptions in the docstring
-    pki_message: PKIMessageTMP, cert_index: Union[int, str] = 0
+    pki_message: PKIMessageTMP, cert_index: Strint = 0
 ) -> None:
     """Verify the POP in the PKIMessage.
 
@@ -3695,12 +3694,12 @@ def build_popdecc_from_request(  # noqa D417 undocumented-param
     ca_key: Optional[ECDHPrivateKey] = None,
     rand_int: Optional[int] = None,
     cert_req_id: Optional[int] = None,
-    request_index: Union[int, str] = 0,
-    expected_size: Union[str, int] = 1,
+    request_index: Strint = 0,
+    expected_size: Strint = 1,
     set_header_fields: bool = True,
     rand_sender: Optional[str] = "CN=CMP-Test-Suite",
     bad_witness: bool = False,
-    for_pvno: Optional[Union[str, int]] = None,
+    for_pvno: Optional[Strint] = None,
     **kwargs,
 ) -> Tuple[PKIMessageTMP, int]:
     """Build a PKIMessage for a POPDecryptionChallenge message.
@@ -3797,7 +3796,7 @@ def build_popdecc_from_request(  # noqa D417 undocumented-param
 
     tmp["body"]["popdecc"].append(challenge)
 
-    return tmp, rand_int  # type: ignore
+    return tmp, rand_int
 
 
 def _validate_old_cert_id(
@@ -3815,11 +3814,10 @@ def _validate_old_cert_id(
     if not control["value"].isValue:
         raise BadRequest("Old certificate ID is missing in the KUR message.")
 
-    old_cert_id, rest = try_decode_pyasn1(  # type: ignore
+    old_cert_id, rest = try_decode_pyasn1(
         control["value"].asOctets(),
         rfc4211.OldCertId(),
     )
-    old_cert_id: rfc4211.OldCertId
 
     if rest:
         raise BadAsn1Data("OldCertId")
@@ -3856,7 +3854,7 @@ def _validate_old_cert_id(
 
 def validate_kur_controls(  # noqa D417 undocumented-param
     request: PKIMessageTMP,
-    ca_cert: Optional[rfc9480.CMPCertificate] = None,  # type: ignore
+    ca_cert: Optional[rfc9480.CMPCertificate] = None,
     request_index: int = 0,
     must_be_present: bool = False,
 ) -> None:
@@ -4029,7 +4027,7 @@ def build_kup_from_kur(  # noqa: D417 undocumented-param
         ca_cert=ca_cert,
     )
 
-    if request is not None and set_ca_header_fields:
+    if request is not None and kwargs.get("set_header_fields", True):
         kwargs = set_ca_header_fields(request, kwargs)
 
     responses = prepare_cert_response(cert=cert, cert_req_id=kwargs.get("cert_req_id", 0))
@@ -4630,7 +4628,7 @@ def build_kga_cmp_response(  # noqa D417 undocumented-param
         text="New Key Generation completed.",
     )
 
-    if request is not None and set_ca_header_fields:
+    if request is not None and set_header_fields:
         kwargs = set_ca_header_fields(request, kwargs)
 
     if body_name == "ir":
