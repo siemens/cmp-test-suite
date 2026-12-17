@@ -65,6 +65,13 @@ class DefaultNode(univ.Sequence):
         namedtype.DefaultedNamedType('flag', univ.Boolean(False))
     )
 
+class ListNode(univ.Sequence):
+    """Minimal structure with a SEQUENCE OF primitives and a SEQUENCE OF structures"""
+    componentType = namedtype.NamedTypes(
+        namedtype.NamedType('names', univ.SequenceOf(univ.OctetString())),
+        namedtype.NamedType('nodes', univ.SequenceOf(BasicNode()))
+    )
+
 class TestASN1Mutate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -431,6 +438,58 @@ class TestASN1Mutate(unittest.TestCase):
         THEN the DER encoding is identical to the original
         """
         raw = load_and_decode_pem_file("data/cmp-sample-reject.pem")
+        pkimessage = parse_pkimessage(raw)
+
+        mutated = project_values(pkimessage, clone_schema(pkimessage, everything_optional=True))
+        self.assertEqual(encoder.encode(mutated), encoder.encode(pkimessage))
+
+
+    def test_project_values_sequence_of_primitives(self):
+        """
+        GIVEN a pyasn1 object with a SEQUENCE OF primitives and a SEQUENCE OF structures
+        WHEN we project its values onto a schema clone
+        THEN the elements of both are copied and the DER encoding is identical to the original
+
+        source:
+        ListNode:
+         names=SequenceOf:
+          alice  bob
+         nodes=SequenceOf:
+          BasicNode:
+           id=1
+           dido=2
+
+        projected:
+        MutatedListNode:
+         names=MutatedSequenceOf:
+          alice  bob
+         nodes=MutatedSequenceOf:
+          MutatedBasicNode:
+           id=1
+           dido=2
+        """
+        node = ListNode()
+        node['names'].extend([b'alice', b'bob'])
+        basic = BasicNode()
+        basic['id'] = 1
+        basic['dido'] = 2
+        node['nodes'].append(basic)
+        # print(node.prettyPrint())
+
+        mutated = project_values(node, clone_schema(node))
+        # print(mutated.prettyPrint())
+
+        self.assertEqual(list(mutated['names']), [b'alice', b'bob'])
+        self.assertEqual(encoder.encode(mutated), encoder.encode(node))
+
+
+    def test_project_values_pkimessage_roundtrip(self):
+        """
+        GIVEN a pyasn1 PKIMessage with a SEQUENCE OF primitives (PKIFreeText)
+        WHEN we project its values onto a schema clone with everything_optional=True
+        THEN the DER encoding is identical to the original
+        """
+        raw = load_and_decode_pem_file("data/example-response-error-implicitConfirm.pem")
         pkimessage = parse_pkimessage(raw)
 
         mutated = project_values(pkimessage, clone_schema(pkimessage, everything_optional=True))

@@ -101,6 +101,9 @@ def project_values(source, target):
             # Ensure target has enough slots
             if len(target) <= i:
                 target.setComponentByPosition(i, target.getComponentType().clone())
-            project_values(source[i], target[i])
+            if hasattr(source[i], 'componentType') and source[i].componentType is not None:
+                project_values(source[i], target[i])
+            else:
+                target.setComponentByPosition(i, source[i])
 
     return target
