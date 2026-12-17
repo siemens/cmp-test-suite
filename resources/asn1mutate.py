@@ -1,10 +1,21 @@
-from pyasn1.type import univ, namedtype, constraint, tag
-
-from pyasn1.type import constraint, namedtype
+from pyasn1.type import constraint, namedtype, univ
 
 
 def clone_schema(obj, prefix="Mutated", remove_constraints=False,
                  everything_optional=False, substitutions=None, current_path=""):
+    """Return an empty instance of a recursively cloned schema of `obj`, with the requested relaxations applied.
+
+    Arguments:
+    ---------
+        - `obj`: The pyasn1 object whose schema is cloned; its values are not copied, see `project_values`.
+        - `prefix`: Prepended to the name of every cloned class, so mutants are recognizable in dumps.
+        - `remove_constraints`: Drop value and size constraints, so out-of-range values can be set.
+        - `everything_optional`: Mark every mandatory component as optional, so it can be left out when encoding.
+        - `substitutions`: Maps an asn1path to `(new_type, keep_tag)`, replacing the type of that component. With
+          `keep_tag` the new type takes over the original component's tags, otherwise it keeps its own.
+        - `current_path`: The asn1path of `obj`, used while recursing; top-level callers leave it empty.
+
+    """
     substitutions = substitutions or {}
     original_cls = obj.__class__
     new_class_name = f"{prefix}{original_cls.__name__}"
