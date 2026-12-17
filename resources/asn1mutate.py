@@ -60,7 +60,9 @@ def clone_schema(obj, prefix="Mutated", remove_constraints=False,
 
     MutantClass = type(new_class_name, (original_cls,), {
         'componentType': new_components,
-        'tagSet': obj.tagSet
+        'tagSet': obj.tagSet,
+        # Taken from the instance, so that constraints added via .subtype() survive.
+        'subtypeSpec': constraint.ConstraintsIntersection() if remove_constraints else obj.subtypeSpec,
     })
 
     return MutantClass()

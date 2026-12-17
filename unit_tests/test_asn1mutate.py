@@ -170,6 +170,33 @@ class TestASN1Mutate(unittest.TestCase):
         cloned['dido'] = 20
         cloned['data'] = b'\x00' * 30
 
+    def test_basic_clone_keeps_constraints(self):
+        """
+        GIVEN a pyasn1 schema with value constraints
+        WHEN we clone it with remove_constraints=False
+        THEN the cloned schema enforces the same constraints
+
+        before:
+        root (ConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
+        └── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+        └── dido (Integer/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
+        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
+        after:
+        root (MutatedConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
+        └── id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
+        └── dido (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
+        └── ∅ data (MutatedOctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
+        """
+        node = ConstrainedNode()
+        # dump_asn1_schema(node)
+        cloned = clone_schema(node)
+        # dump_asn1_schema(cloned)
+
+        with self.assertRaises(error.ValueConstraintError):
+            cloned.setComponentByName('dido', 20)
+        with self.assertRaises(error.ValueConstraintError):
+            cloned.setComponentByName('data', b'\x00' * 30)
+
 
     def test_basic_project_values(self):
         """
