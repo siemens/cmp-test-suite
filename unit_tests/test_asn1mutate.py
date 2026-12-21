@@ -240,14 +240,23 @@ class TestASN1Mutate(unittest.TestCase):
         WHEN we clone the schema
         THEN the tags must remain identical to the original
         """
-        # I don't know of an easy way to compare them before and after, but
-        # a manual inspection of the dumped schema makes it easy.
-        # TODO automate it.
-
         node = ComplexSchema()
-        #dump_asn1_schema(node)
         cloned = clone_schema(node, prefix="SameTag")
-        # dump_asn1_schema(cloned)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (ComplexSchema/Seq)  ┆  Ⓣ UNI/16c
+            ├── version (Integer/Prim)  ┆  Ⓣ UNI/2p
+            └── meta (TaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
+                ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p+CTX/0c
+                └── ∅ data (OctetString/Prim)  ┆  Ⓣ CTX/1p
+            """))
+        # only the class names differ; explicit tags (meta, id) and implicit ones (data) are preserved
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (SameTagComplexSchema/Seq)  ┆  Ⓣ UNI/16c
+            ├── version (SameTagInteger/Prim)  ┆  Ⓣ UNI/2p
+            └── meta (SameTagTaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
+                ├── id (SameTagInteger/Prim)  ┆  Ⓣ UNI/2p+CTX/0c
+                └── ∅ data (SameTagOctetString/Prim)  ┆  Ⓣ CTX/1p
+            """))
 
 
     def test_change_type_update_tag(self):
