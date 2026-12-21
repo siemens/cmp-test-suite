@@ -6,7 +6,7 @@ import unittest
 from base64 import b64encode
 from textwrap import dedent
 
-from pyasn1.type import constraint, namedtype, tag, univ, error
+from pyasn1.type import univ, error
 from pyasn1.codec.der import encoder
 # from pyasn1.error import ValueConstraintError
 
@@ -14,65 +14,10 @@ from resources.asn1dump import dump_asn1_schema
 from resources.asn1mutate import clone_schema, project_values
 from resources.cmputils import parse_pkimessage
 from resources.utils import load_and_decode_pem_file
+from unit_tests.asn1_schemas import BasicNode, ComplexSchema, ConstrainedNode, DefaultNode, ListNode
 from unit_tests.utils_for_test import dump_asn1_schema_to_string
 
 
-
-class BasicNode(univ.Sequence):
-    """Minimal data structure to play with"""
-    componentType = namedtype.NamedTypes(
-        namedtype.NamedType('id', univ.Integer()),
-        namedtype.NamedType('dido', univ.Integer()),
-        namedtype.OptionalNamedType('data', univ.OctetString())
-    )
-
-class ConstrainedNode(univ.Sequence):
-    """A bit more sophisticated, with constraints for value ranges and value sizes"""
-    componentType = namedtype.NamedTypes(
-        namedtype.NamedType('id', univ.Integer()),
-        namedtype.NamedType('dido', univ.Integer().subtype(
-            subtypeSpec=constraint.ValueRangeConstraint(1, 10)
-        )),
-        namedtype.OptionalNamedType('data', univ.OctetString().subtype(
-            subtypeSpec=constraint.ValueSizeConstraint(1, 20)
-        ))
-    )
-
-class TaggedNode(univ.Sequence):
-    """A simple structure to be used inside another one"""
-    componentType = namedtype.NamedTypes(
-        # Context tag 0
-        namedtype.NamedType('id', univ.Integer().subtype(
-            explicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 0)
-        )),
-        # Context tag 1
-        namedtype.OptionalNamedType('data', univ.OctetString().subtype(
-            implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 1)
-        ))
-    )
-
-class ComplexSchema(univ.Sequence):
-    componentType = namedtype.NamedTypes(
-        namedtype.NamedType('version', univ.Integer()),
-        # Nested structure with its own tagging context
-        namedtype.NamedType('meta', TaggedNode().subtype(
-            explicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatConstructed, 2)
-        ))
-    )
-
-class DefaultNode(univ.Sequence):
-    """Minimal structure with a DEFAULT field, which DER omits when it holds the default value"""
-    componentType = namedtype.NamedTypes(
-        namedtype.NamedType('id', univ.Integer()),
-        namedtype.DefaultedNamedType('flag', univ.Boolean(False))
-    )
-
-class ListNode(univ.Sequence):
-    """Minimal structure with a SEQUENCE OF primitives and a SEQUENCE OF structures"""
-    componentType = namedtype.NamedTypes(
-        namedtype.NamedType('names', univ.SequenceOf(univ.OctetString())),
-        namedtype.NamedType('nodes', univ.SequenceOf(BasicNode()))
-    )
 
 class TestASN1Mutate(unittest.TestCase):
     @classmethod
