@@ -1836,7 +1836,7 @@ def get_all_xmss_xmssmt_keys() -> dict[str, str]:
     return keys
 
 
-def dump_to_string(obj, **kwargs) -> str:
+def dump_asn1_schema_to_string(obj, **kwargs) -> str:
     """Return what `dump_asn1_schema` prints, without colors, so tests can compare it to the expected dump."""
     out = io.StringIO()
     with contextlib.redirect_stdout(out):

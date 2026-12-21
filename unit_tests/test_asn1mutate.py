@@ -14,7 +14,7 @@ from resources.asn1dump import dump_asn1_schema
 from resources.asn1mutate import clone_schema, project_values
 from resources.cmputils import parse_pkimessage
 from resources.utils import load_and_decode_pem_file
-from unit_tests.utils_for_test import dump_to_string
+from unit_tests.utils_for_test import dump_asn1_schema_to_string
 
 
 
@@ -88,13 +88,13 @@ class TestASN1Mutate(unittest.TestCase):
         """
         node = BasicNode()
         cloned = clone_schema(node, prefix="CleanClone")
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
             └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
             """))
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (CleanCloneBasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (CleanCloneInteger/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (CleanCloneInteger/Prim)  ┆  Ⓣ UNI/2p
@@ -128,13 +128,13 @@ class TestASN1Mutate(unittest.TestCase):
         """
         node = BasicNode()
         cloned = clone_schema(node, prefix="Optionalized", everything_optional=True)
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
             └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
             """))
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (OptionalizedBasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── ∅ id (OptionalizedInteger/Prim)  ┆  Ⓣ UNI/2p
             ├── ∅ dido (OptionalizedInteger/Prim)  ┆  Ⓣ UNI/2p
@@ -164,13 +164,13 @@ class TestASN1Mutate(unittest.TestCase):
         node['dido'] = 5
         node['data'] = b'AAAAA'  # data lengh is capped at 20
         cloned = clone_schema(node, prefix="Relaxed", remove_constraints=True)
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (ConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
             └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
             """))
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (RelaxedConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (RelaxedInteger/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (RelaxedInteger/Prim)  ┆  Ⓣ UNI/2p
@@ -197,13 +197,13 @@ class TestASN1Mutate(unittest.TestCase):
         """
         node = ConstrainedNode()
         cloned = clone_schema(node)
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (ConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
             └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
             """))
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (MutatedConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
@@ -242,7 +242,7 @@ class TestASN1Mutate(unittest.TestCase):
         """
         node = ComplexSchema()
         cloned = clone_schema(node, prefix="SameTag")
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (ComplexSchema/Seq)  ┆  Ⓣ UNI/16c
             ├── version (Integer/Prim)  ┆  Ⓣ UNI/2p
             └── meta (TaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
@@ -250,7 +250,7 @@ class TestASN1Mutate(unittest.TestCase):
                 └── ∅ data (OctetString/Prim)  ┆  Ⓣ CTX/1p
             """))
         # only the class names differ; explicit tags (meta, id) and implicit ones (data) are preserved
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (SameTagComplexSchema/Seq)  ┆  Ⓣ UNI/16c
             ├── version (SameTagInteger/Prim)  ┆  Ⓣ UNI/2p
             └── meta (SameTagTaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
@@ -273,14 +273,14 @@ class TestASN1Mutate(unittest.TestCase):
             'dido': (univ.OctetString(), False)
         }
         cloned = clone_schema(node, prefix="RetypedNewtagClone", substitutions=substitutions)
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
             └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
             """))
         # dido is now an OctetString, with its own tag
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (RetypedNewtagCloneBasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (RetypedNewtagCloneInteger/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (OctetString/Prim)  ┆  Ⓣ UNI/4p
@@ -326,14 +326,14 @@ class TestASN1Mutate(unittest.TestCase):
             'dido': (univ.OctetString(), True)
         }
         cloned = clone_schema(node, prefix="RetypedOldtagClone", substitutions=substitutions)
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
             └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
             """))
         # dido is now an OctetString, with the tag of Integer
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (RetypedOldtagCloneBasicNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (RetypedOldtagCloneInteger/Prim)  ┆  Ⓣ UNI/2p
             ├── dido (OctetString/Prim)  ┆  Ⓣ UNI/2p
@@ -371,7 +371,7 @@ class TestASN1Mutate(unittest.TestCase):
 
         substitutions = {'meta.id': (univ.OctetString(), True)}
         cloned = clone_schema(node, substitutions=substitutions)
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (ComplexSchema/Seq)  ┆  Ⓣ UNI/16c
             ├── version (Integer/Prim)  ┆  Ⓣ UNI/2p
             └── meta (TaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
@@ -379,7 +379,7 @@ class TestASN1Mutate(unittest.TestCase):
                 └── ∅ data (OctetString/Prim)  ┆  Ⓣ CTX/1p
             """))
         # meta.id is now an OctetString, with the tags of Integer
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (MutatedComplexSchema/Seq)  ┆  Ⓣ UNI/16c
             ├── version (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
             └── meta (MutatedTaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
@@ -429,12 +429,12 @@ class TestASN1Mutate(unittest.TestCase):
         node['id'] = 1
         node['flag'] = False
         cloned = clone_schema(node, everything_optional=True)
-        self.assertEqual(dump_to_string(node), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (DefaultNode/Seq)  ┆  Ⓣ UNI/16c
             ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
             └── ∅ flag (Boolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0)*, True(1)  ┆  § Allowed 0, 1
             """))
-        self.assertEqual(dump_to_string(cloned), dedent("""\
+        self.assertEqual(dump_asn1_schema_to_string(cloned), dedent("""\
             root (MutatedDefaultNode/Seq)  ┆  Ⓣ UNI/16c
             ├── ∅ id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
             └── ∅ flag (MutatedBoolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0)*, True(1)  ┆  § Allowed 0, 1

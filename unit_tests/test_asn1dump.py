@@ -10,7 +10,7 @@ from pyasn1_alt_modules import rfc5280
 
 from resources.cmputils import parse_pkimessage
 from resources.utils import load_and_decode_pem_file
-from unit_tests.utils_for_test import dump_to_string
+from unit_tests.utils_for_test import dump_asn1_schema_to_string
 
 
 class Level(univ.Integer):
@@ -47,7 +47,7 @@ class TestASN1Dump(unittest.TestCase):
 
     def test_dump_asn1_schema(self):
         """Load a pyasn1 object, dump its schema and ensure no exceptions occurred."""
-        dump_to_string(self.asn1_object)
+        dump_asn1_schema_to_string(self.asn1_object)
 
     def test_dump_choice(self):
         """
@@ -55,7 +55,7 @@ class TestASN1Dump(unittest.TestCase):
         WHEN we dump it
         THEN it is labelled as a Choice, not as a Set (pyasn1's Choice is a subclass of Set)
         """
-        self.assertIn("root (Time/Choice)", dump_to_string(rfc5280.Time()))
+        self.assertIn("root (Time/Choice)", dump_asn1_schema_to_string(rfc5280.Time()))
 
     def test_dump_tree_lines(self):
         """
@@ -70,7 +70,7 @@ class TestASN1Dump(unittest.TestCase):
             │   └── ∅ parameters (Any/Prim)
             └── subjectPublicKey (BitString/Prim)  ┆  Ⓣ UNI/3p
             """)
-        self.assertEqual(dump_to_string(rfc5280.SubjectPublicKeyInfo()), expected)
+        self.assertEqual(dump_asn1_schema_to_string(rfc5280.SubjectPublicKeyInfo()), expected)
 
     def test_dump_tree_lines_with_wrapped_metadata(self):
         """
@@ -87,7 +87,7 @@ class TestASN1Dump(unittest.TestCase):
             │   ┆ § Allowed 0, 1
             └── extnValue (OctetString/Prim)  ┆  Ⓣ UNI/4p
             """)
-        self.assertEqual(dump_to_string(rfc5280.Extension(), max_line_len=60), expected)
+        self.assertEqual(dump_asn1_schema_to_string(rfc5280.Extension(), max_line_len=60), expected)
 
     def test_dump_cut_off_marker(self):
         """
@@ -100,7 +100,7 @@ class TestASN1Dump(unittest.TestCase):
             ├── algorithm (AlgorithmIdentifier/Seq) …  ┆  Ⓣ UNI/16c
             └── subjectPublicKey (BitString/Prim)  ┆  Ⓣ UNI/3p
             """)
-        self.assertEqual(dump_to_string(rfc5280.SubjectPublicKeyInfo(), max_depth=1), expected)
+        self.assertEqual(dump_asn1_schema_to_string(rfc5280.SubjectPublicKeyInfo(), max_depth=1), expected)
 
     def test_dump_defaults(self):
         """
@@ -117,7 +117,7 @@ class TestASN1Dump(unittest.TestCase):
             ├── ∅ flags (Flags/Prim)  ┆  Ⓣ UNI/3p  ┆  ≡ first(0), second(1)*, third(2)*
             └── ∅ pair (Pair/Seq) …  ┆  Ⓣ UNI/16c  ┆  ≡ *
             """)
-        self.assertEqual(dump_to_string(DefaultsNode(), max_depth=1, verbosity=2), expected)
+        self.assertEqual(dump_asn1_schema_to_string(DefaultsNode(), max_depth=1, verbosity=2), expected)
 
 
 if __name__ == "__main__":
