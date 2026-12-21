@@ -5,6 +5,8 @@
 """Help Utility to build pki message structures or other stuff for the unittests and debugging."""
 
 import base64
+import contextlib
+import io
 import os
 import os.path
 import textwrap
@@ -29,6 +31,7 @@ from pq_logic.keys.composite_sig import CompositeSigPrivateKey
 from pq_logic.tmp_oids import FRODOKEM_NAME_2_OID
 from resources import certutils, cmputils, utils
 from resources.asn1_structures import PKIMessageTMP
+from resources.asn1dump import ASN1Styler, dump_asn1_schema
 from resources.asn1utils import try_decode_pyasn1, encode_to_der
 from resources.certbuildutils import build_certificate, build_csr, prepare_extensions, \
     prepare_basic_constraints_extension, prepare_ski_extension, prepare_authority_key_identifier_extension, \
@@ -1831,3 +1834,11 @@ def get_all_xmss_xmssmt_keys() -> dict[str, str]:
                 raise FileNotFoundError(f"Key file for {alg_name} not found at {path}")
 
     return keys
+
+
+def dump_to_string(obj, **kwargs) -> str:
+    """Return what `dump_asn1_schema` prints, without colors, so tests can compare it to the expected dump."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        dump_asn1_schema(obj, styler=ASN1Styler(use_color=False), **kwargs)
+    return out.getvalue()
