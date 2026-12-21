@@ -92,9 +92,9 @@ class ASN1Styler:
         """Write the named variables defined for an ASN1 attribute"""
         return f"{self.C_GREEN}≡ {text}{self.C_RESET}"
 
-    def connector(self):
-        """Draw a branch"""
-        return self.dim("└── ")
+    def connector(self, is_last):
+        """Draw a branch; the last child closes the vertical line of its parent"""
+        return self.dim("└── " if is_last else "├── ")
 
     def v_line(self):
         """Draw a separator for various properties of an entry"""
@@ -198,7 +198,7 @@ def get_metadata(obj, verbosity, s: ASN1Styler):
 
 
 def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
-                     verbosity=3, parent=None, styler=None, max_line_len=200):
+                     verbosity=3, parent=None, styler=None, max_line_len=200, is_last=True):
     """Write the ASN1 schema of a pyasn1 object in a concise way
 
     :param obj: pyasn1 object to dump
@@ -210,6 +210,7 @@ def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
     :param parent: pyasn1 object
     :param styler: Asn1Styler, defines whether the output is colorized
     :param max_line_len: int, maximum line length, beyond which metadata will be written in a separate line
+    :param is_last: bool, whether this is the last child of its parent, used for recursion to draw the tree lines
     """
     if depth > max_depth:
         return
@@ -241,8 +242,10 @@ def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
     elif isinstance(obj, univ.SetOf):
         base_type = "SetOf"
 
-    conn = s.connector() if depth > 0 else ""
+    conn = s.connector(is_last) if depth > 0 else ""
     line = f"{indent}{conn}{s.name(name, is_optional)} {s.type_block(type_name, base_type)}"
+    # Everything below this node is indented, continuing the parent's vertical line unless this is its last child
+    new_indent = indent + (s.dim("    " if is_last else "│   ") if depth > 0 else "")
 
     # Sometimes there can be many named values and constraints that apply to a type. We try to squeeze everything in
     # a single line (if it fits under max_line_len), otherwise take multiple lines.
@@ -254,17 +257,17 @@ def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
     else:
         print(line)
         for item in meta_items:
-            print(f"{indent}{'    ' if depth > 0 else ''}{s.v_line()} {item}")
+            print(f"{new_indent}{s.v_line()} {item}")
 
     # Recurse and do the same for child items
-    new_indent = indent + ("    " if depth > 0 else "")
     if hasattr(obj, 'componentType'):
         ct = obj.componentType
         if isinstance(ct, namedtype.NamedTypes):
             for i in range(len(ct)):
                 # Pass 'obj' as parent to detect optionality in next turn
                 dump_asn1_schema(ct[i].getType(), new_indent, ct.getNameByPosition(i),
-                                 depth + 1, max_depth, verbosity, parent=obj, styler=s, max_line_len=max_line_len)
+                                 depth + 1, max_depth, verbosity, parent=obj, styler=s, max_line_len=max_line_len,
+                                 is_last=i == len(ct) - 1)
         elif ct is not None:
             dump_asn1_schema(ct, new_indent, "item", depth + 1, max_depth, verbosity, parent=obj,
                              styler=s, max_line_len=max_line_len)

@@ -41,6 +41,38 @@ class TestASN1Dump(unittest.TestCase):
         """
         self.assertIn("root (Time/Choice)", dump_to_string(rfc5280.Time()))
 
+    def test_dump_tree_lines(self):
+        """
+        GIVEN a nested schema
+        WHEN we dump it
+        THEN siblings are joined by vertical lines that end at the last child of each parent
+        """
+        expected = (
+            "root (SubjectPublicKeyInfo/Seq)  ┆  Ⓣ UNI/16c\n"
+            "├── algorithm (AlgorithmIdentifier/Seq)  ┆  Ⓣ UNI/16c\n"
+            "│   ├── algorithm (ObjectIdentifier/Prim)  ┆  Ⓣ UNI/6p\n"
+            "│   └── ∅ parameters (Any/Prim)\n"
+            "└── subjectPublicKey (BitString/Prim)  ┆  Ⓣ UNI/3p\n"
+        )
+        self.assertEqual(dump_to_string(rfc5280.SubjectPublicKeyInfo()), expected)
+
+    def test_dump_tree_lines_with_wrapped_metadata(self):
+        """
+        GIVEN a schema whose metadata does not fit in max_line_len
+        WHEN we dump it
+        THEN the metadata goes on separate lines, which continue the vertical line of the parent
+        """
+        expected = (
+            "root (Extension/Seq)  ┆  Ⓣ UNI/16c\n"
+            "├── extnID (ObjectIdentifier/Prim)  ┆  Ⓣ UNI/6p\n"
+            "├── ∅ critical (Boolean/Prim)\n"
+            "│   ┆ Ⓣ UNI/1p\n"
+            "│   ┆ ≡ False(0), True(1)\n"
+            "│   ┆ § Allowed 0, 1\n"
+            "└── extnValue (OctetString/Prim)  ┆  Ⓣ UNI/4p\n"
+        )
+        self.assertEqual(dump_to_string(rfc5280.Extension(), max_line_len=60), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
