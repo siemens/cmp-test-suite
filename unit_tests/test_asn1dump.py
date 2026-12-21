@@ -73,6 +73,19 @@ class TestASN1Dump(unittest.TestCase):
         )
         self.assertEqual(dump_to_string(rfc5280.Extension(), max_line_len=60), expected)
 
+    def test_dump_cut_off_marker(self):
+        """
+        GIVEN a nested schema
+        WHEN we dump it with a max_depth that cuts off some branches
+        THEN nodes whose children are cut off are marked with an ellipsis, leaves are not
+        """
+        expected = (
+            "root (SubjectPublicKeyInfo/Seq)  ┆  Ⓣ UNI/16c\n"
+            "├── algorithm (AlgorithmIdentifier/Seq) …  ┆  Ⓣ UNI/16c\n"
+            "└── subjectPublicKey (BitString/Prim)  ┆  Ⓣ UNI/3p\n"
+        )
+        self.assertEqual(dump_to_string(rfc5280.SubjectPublicKeyInfo(), max_depth=1), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

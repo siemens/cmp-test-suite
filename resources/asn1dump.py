@@ -244,6 +244,10 @@ def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
 
     conn = s.connector(is_last) if depth > 0 else ""
     line = f"{indent}{conn}{s.name(name, is_optional)} {s.type_block(type_name, base_type)}"
+    ct = getattr(obj, 'componentType', None)
+    has_children = ct is not None and (not isinstance(ct, namedtype.NamedTypes) or len(ct) > 0)
+    if depth == max_depth and has_children:
+        line += s.dim(" …")  # the children are cut off by max_depth
     # Everything below this node is indented, continuing the parent's vertical line unless this is its last child
     new_indent = indent + (s.dim("    " if is_last else "│   ") if depth > 0 else "")
 
