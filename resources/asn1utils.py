@@ -198,8 +198,8 @@ def set_asn1_value(asn1_obj: base.Asn1Item, path:str, value: base.Asn1Item):
 
 
 def remove_asn1_element(  # noqa D417 undocumented-param
-    asn1_obj: base.Asn1Item, path: str, relax_schema: bool = False
-) -> base.Asn1Item:
+    asn1_obj: base.ConstructedAsn1Type, path: str, relax_schema: bool = False
+) -> base.ConstructedAsn1Type:
     """Remove an element from a pyasn1 structure, given its path in ASN1Path notation; returns a copy.
 
     Use it to build deliberately incomplete payloads, or structures whose elements are filled in later. By default,
@@ -247,11 +247,13 @@ def remove_asn1_element(  # noqa D417 undocumented-param
         # RelativeDistinguishedName) pyasn1 merges constraints differently on clone(), and would reject them.
         for i, item in enumerate(remaining):
             parent.setComponentByPosition(i, item, matchConstraints=False)
-    else:
-        named_type = parent.componentType[parent.componentType.getPositionByName(child_key)]  # type: ignore
+    elif isinstance(parent, (univ.Sequence, univ.Set)):  # a Choice is a Set in pyasn1
+        named_type = parent.componentType[parent.componentType.getPositionByName(child_key)]
         if not relax_schema and not (named_type.isOptional or named_type.isDefaulted):
             raise ValueError(f"'{path}' is mandatory, removing it requires relax_schema=True.")
-        parent.setComponentByName(child_key, univ.noValue)  # type: ignore
+        parent.setComponentByName(child_key, univ.noValue)
+    else:
+        raise ValueError(f"'{parent_path}' is not a structure, '{child_key}' cannot be removed from it.")
 
     return asn1_obj
 

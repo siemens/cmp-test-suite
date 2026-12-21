@@ -310,7 +310,7 @@ class TestASN1UtilsSet(unittest.TestCase):
     def test_remove_asn1_element_bad_paths(self):
         """
         GIVEN a pyasn1 object
-        WHEN we remove the root or an index beyond the end of a SEQUENCE OF
+        WHEN we remove the root, an index beyond the end of a SEQUENCE OF, or a child of a primitive
         THEN an error is thrown
         """
         with self.assertRaises(ValueError):
@@ -320,6 +320,9 @@ class TestASN1UtilsSet(unittest.TestCase):
         node["names"].extend([b"alice", b"bob"])
         with self.assertRaises(ValueError):
             asn1utils.remove_asn1_element(node, "names/5")
+
+        with self.assertRaises(ValueError):
+            asn1utils.remove_asn1_element(make_basic_node(), "id.x")  # id is an INTEGER, it has no elements
 
     def test_remove_asn1_element_mandatory_relaxed_pkimessage(self):
         """
