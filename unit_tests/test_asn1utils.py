@@ -3,13 +3,26 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import unittest
+from textwrap import dedent
+
+from pyasn1.codec.der import encoder
 
 from resources import asn1utils
 from resources.cmputils import parse_pkimessage
 from resources.utils import load_and_decode_pem_file
 from resources.prepareutils import prepare_relative_distinguished_name
 
+from unit_tests.asn1_schemas import BasicNode, ListNode
 from unit_tests.utils_for_test import build_pkimessage
+
+
+def make_basic_node() -> BasicNode:
+    """Return a BasicNode with all fields set, as a starting point for removals."""
+    node = BasicNode()
+    node["id"] = 1
+    node["dido"] = 2
+    node["data"] = b"hi"
+    return node
 
 
 class TestASN1Utils(unittest.TestCase):
@@ -224,6 +237,114 @@ class TestASN1UtilsSet(unittest.TestCase):
         with self.assertRaises(ValueError):
             asn1utils.set_asn1_value(self.pkimessage, "header.pvno", [1, 2, "haha"])
 
+    def test_remove_asn1_element_mandatory_relaxed(self):
+        """
+        GIVEN a pyasn1 object and a path to a mandatory field
+        WHEN we remove it with relax_schema=True
+        THEN the field is absent from a mutated copy, while the original is untouched
+        """
+        node = make_basic_node()
+        result = asn1utils.remove_asn1_element(node, "dido", relax_schema=True)
+
+        self.assertEqual(result.prettyPrint(), dedent("""\
+            MutatedBasicNode:
+             id=1
+             data=hi
+            """))
+        self.assertEqual(node.prettyPrint(), dedent("""\
+            BasicNode:
+             id=1
+             dido=2
+             data=hi
+            """))
+        encoder.encode(result)
+
+    def test_remove_asn1_element_from_sequence_of(self):
+        """
+        GIVEN a pyasn1 object and a path to an element of a SEQUENCE OF
+        WHEN we remove it
+        THEN the remaining elements are kept in order
+        """
+        node = ListNode()
+        node["names"].extend([b"alice", b"bob", b"carol"])
+        self.assertEqual(node.prettyPrint(), dedent("""\
+            ListNode:
+             names=SequenceOf:
+              alice  bob  carol
+            """))
+
+        result = asn1utils.remove_asn1_element(node, "names/1")
+        self.assertEqual(result.prettyPrint(), dedent("""\
+            ListNode:
+             names=SequenceOf:
+              alice  carol
+            """))
+        self.assertEqual(list(node["names"]), [b"alice", b"bob", b"carol"])
+
+    def test_remove_asn1_element_optional(self):
+        """
+        GIVEN a pyasn1 object and a path to an optional field
+        WHEN we remove it
+        THEN the field is absent from a copy of the same type, while the original is untouched
+        """
+        node = make_basic_node()
+        result = asn1utils.remove_asn1_element(node, "data")
+
+        self.assertEqual(result.prettyPrint(), dedent("""\
+            BasicNode:
+             id=1
+             dido=2
+            """))
+        self.assertTrue(node["data"].isValue)
+        encoder.encode(result)
+
+    def test_remove_asn1_element_mandatory(self):
+        """
+        GIVEN a pyasn1 object and a path to a mandatory field
+        WHEN we remove it without relax_schema
+        THEN an error is thrown
+        """
+        with self.assertRaises(ValueError):
+            asn1utils.remove_asn1_element(make_basic_node(), "dido")
+
+    def test_remove_asn1_element_bad_paths(self):
+        """
+        GIVEN a pyasn1 object
+        WHEN we remove the root or an index beyond the end of a SEQUENCE OF
+        THEN an error is thrown
+        """
+        with self.assertRaises(ValueError):
+            asn1utils.remove_asn1_element(make_basic_node(), "")
+
+        node = ListNode()
+        node["names"].extend([b"alice", b"bob"])
+        with self.assertRaises(ValueError):
+            asn1utils.remove_asn1_element(node, "names/5")
+
+    def test_remove_asn1_element_mandatory_relaxed_pkimessage(self):
+        """
+        GIVEN a PKIMessage and a path to a mandatory field
+        WHEN we remove it with relax_schema=True
+        THEN the mutated copy encodes without that field and the original still encodes to its input
+        """
+        result = asn1utils.remove_asn1_element(self.pkimessage, "header.pvno", relax_schema=True)
+
+        self.assertFalse(result["header"]["pvno"].isValue)
+        self.assertLess(len(encoder.encode(result)), len(self.raw))
+        self.assertEqual(encoder.encode(self.pkimessage), self.raw)
+
+    def test_remove_asn1_element_from_sequence_of_pkimessage(self):
+        """
+        GIVEN a PKIMessage and a path to an RDN, whose type declares a legacy sizeSpec
+        WHEN we remove it
+        THEN the remaining RDNs are re-inserted without pyasn1 rejecting them as tag-incompatible
+        """
+        result = asn1utils.remove_asn1_element(self.pkimessage, "header.sender.directoryName.rdnSequence/0")
+
+        rdns = asn1utils.get_asn1_value(result, "header.sender.directoryName.rdnSequence")
+        self.assertEqual(len(rdns), 1)  # type: ignore
+        encoder.encode(result)
+        self.assertEqual(encoder.encode(self.pkimessage), self.raw)
 
 if __name__ == "__main__":
     unittest.main()
