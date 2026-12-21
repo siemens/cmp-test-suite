@@ -1,7 +1,13 @@
+# SPDX-FileCopyrightText: Copyright 2026 Siemens AG
+#
+# SPDX-License-Identifier: Apache-2.0
+
+"""Clone pyasn1 schemas with deliberate relaxations, so that payloads violating the original schema can be encoded."""
+
 from pyasn1.type import constraint, namedtype, univ
 
 
-def clone_schema(obj, prefix="Mutated", remove_constraints=False,
+def clone_schema(obj, prefix="Mutated", remove_constraints=False,  # noqa D417 undocumented-param
                  everything_optional=False, substitutions=None, current_path=""):
     """Return an empty instance of a recursively cloned schema of `obj`, with the requested relaxations applied.
 
@@ -73,9 +79,7 @@ def clone_schema(obj, prefix="Mutated", remove_constraints=False,
 
 
 def project_values(source, target):
-    """
-    Recursively copies values from source to target.
-    """
+    """Recursively copy values from source to target."""
     # Base Case: If source is a primitive leaf
     if not hasattr(source, 'componentType') or source.componentType is None:
         return source  # Return the value to be set by the parent
