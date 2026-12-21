@@ -100,7 +100,9 @@ def project_values(source, target):
         for i in range(len(source)):
             # Ensure target has enough slots
             if len(target) <= i:
-                target.setComponentByPosition(i, target.getComponentType().clone())
+                # Let pyasn1 create the slot: for types declaring a legacy sizeSpec (e.g. rfc5280's
+                # RelativeDistinguishedName), a clone() of the component type is rejected as tag-incompatible.
+                target.setComponentByPosition(i)
             if hasattr(source[i], 'componentType') and source[i].componentType is not None:
                 project_values(source[i], target[i])
             else:

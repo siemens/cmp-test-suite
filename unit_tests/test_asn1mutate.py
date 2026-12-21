@@ -455,6 +455,22 @@ class TestASN1Mutate(unittest.TestCase):
         self.assertEqual(encoder.encode(mutated), encoder.encode(pkimessage))
 
 
+    def test_project_values_onto_original_schema(self):
+        """
+        GIVEN a pyasn1 PKIMessage, which contains types declaring a legacy sizeSpec (RelativeDistinguishedName)
+        WHEN we project its values onto an empty clone of its own, unmutated schema
+        THEN we get an independent copy, whose DER encoding is identical to the original
+        """
+        raw = load_and_decode_pem_file("data/cmp-sample-reject.pem")
+        pkimessage = parse_pkimessage(raw)
+
+        copied = project_values(pkimessage, pkimessage.clone())
+        self.assertEqual(encoder.encode(copied), raw)
+
+        copied['header']['pvno'] = 3
+        self.assertEqual(encoder.encode(pkimessage), raw)
+
+
     def test_mutate_pkimessage_remove_constraints(self):
         """
         GIVEN a pyasn1 PKIMessage object
