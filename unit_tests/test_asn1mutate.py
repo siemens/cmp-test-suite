@@ -107,7 +107,7 @@ class TestASN1Mutate(unittest.TestCase):
         node = ConstrainedNode()
         node['id'] = 5
         node['dido'] = 5
-        node['data'] = b'AAAAA'  # data lengh is capped at 20
+        node['data'] = b'AAAAA'  # data length is capped at 20
         cloned = clone_schema(node, prefix="Relaxed", remove_constraints=True)
         self.assertEqual(dump_asn1_schema_to_string(node), dedent("""\
             root (ConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
