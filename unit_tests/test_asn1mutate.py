@@ -463,24 +463,6 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 object with a SEQUENCE OF primitives and a SEQUENCE OF structures
         WHEN we project its values onto a schema clone
         THEN the elements of both are copied and the DER encoding is identical to the original
-
-        source:
-        ListNode:
-         names=SequenceOf:
-          alice  bob
-         nodes=SequenceOf:
-          BasicNode:
-           id=1
-           dido=2
-
-        projected:
-        MutatedListNode:
-         names=MutatedSequenceOf:
-          alice  bob
-         nodes=MutatedSequenceOf:
-          MutatedBasicNode:
-           id=1
-           dido=2
         """
         node = ListNode()
         node['names'].extend([b'alice', b'bob'])
@@ -488,10 +470,28 @@ class TestASN1Mutate(unittest.TestCase):
         basic['id'] = 1
         basic['dido'] = 2
         node['nodes'].append(basic)
-        # print(node.prettyPrint())
+        self.assertEqual(node.prettyPrint(), dedent("""\
+            ListNode:
+             names=SequenceOf:
+              alice  bob
+             nodes=SequenceOf:
+              BasicNode:
+               id=1
+               dido=2
+
+            """))
 
         mutated = project_values(node, clone_schema(node))
-        # print(mutated.prettyPrint())
+        self.assertEqual(mutated.prettyPrint(), dedent("""\
+            MutatedListNode:
+             names=MutatedSequenceOf:
+              alice  bob
+             nodes=MutatedSequenceOf:
+              MutatedBasicNode:
+               id=1
+               dido=2
+
+            """))
 
         self.assertEqual(list(mutated['names']), [b'alice', b'bob'])
         self.assertEqual(encoder.encode(mutated), encoder.encode(node))
