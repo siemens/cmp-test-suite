@@ -345,7 +345,7 @@ class TestASN1UtilsSet(unittest.TestCase):
         result = asn1utils.remove_asn1_element(self.pkimessage, "header.sender.directoryName.rdnSequence/0")
 
         rdns = asn1utils.get_asn1_value(result, "header.sender.directoryName.rdnSequence")
-        self.assertEqual(len(rdns), 1)  # type: ignore
+        self.assertEqual(len(rdns), 1)
         encoder.encode(result)
         self.assertEqual(encoder.encode(self.pkimessage), self.raw)
 
