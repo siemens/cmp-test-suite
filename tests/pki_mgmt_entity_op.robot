@@ -2,11 +2,12 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+
 *** Settings ***
 Documentation       General tests for CMP logic, not necessarily specific to the lightweight profile
 
 Resource            ../resources/keywords.resource
-Resource            ../config/${environment}.robot
+Resource            ../config/${ENVIRONMENT}.resource
 Library             OperatingSystem
 Library             ../resources/utils.py
 Library             ../resources/asn1utils.py
@@ -16,54 +17,6 @@ Library             ../resources/protectionutils.py
 Library             ../resources/checkutils.py
 Library             ../resources/general_msg_utils.py
 Library             ../resources/ca_kga_logic.py
-
-
-*** Keywords ***
-Default Build Inner IR Message
-    [Documentation]    Build an inner IR message with the default signature protection
-    [Arguments]    &{params}
-    ${cert_template}   ${key}=    Generate CertTemplate For Testing
-    ${ir}=    Build Ir From Key  ${key}  cert_template=${cert_template}   recipient=${RECIPIENT}   &{params}
-    IF   ${ALLOW_UNPROTECTED_INNER_MESSAGE}
-        RETURN    ${ir}
-    ELSE
-        ${protected_ir}=    Protect PKIMessage    ${ir}    signature    private_key=${INNER_KEY}    cert=${INNER_CERT}
-        RETURN    ${protected_ir}
-    END
-    RETURN    ${ir}
-
-Generate Protected Nested PKIMessage
-    [Documentation]    Generate a unprotected nested PKIMessage with the given sender nonces and ids.
-    ...
-    ...            Returns:
-    ...             - a nested PKIMessage with the IR messages (unprotected or protected).
-    [Tags]    loop    nested
-    [Arguments]    ${nonces}=${EMPTY}    ${ids}=${EMPTY}
-    ${nonce_length}=    Get Length    ${nonces}
-    IF   ${nonce_length} < 4
-        ${nonces}=    Generate Unique Byte Values    length=4
-    END
-    ${id_length}=    Get Length    ${ids}
-    IF   ${id_length} < 4
-        ${ids}=    Generate Unique Byte Values    length=4
-    END
-    VAR   @{protected_irs}
-    FOR    ${i}    IN RANGE    3
-        ${protected_ir}=    Default Build Inner IR Message    transaction_id=${ids}[${i}]
-        ...                 sender_nonce=${nonces}[${i}]
-        Append To List    ${protected_irs}    ${protected_ir}
-    END
-    ${nested}=  Build Nested PKIMessage
-    ...    recipient=${RECIPIENT}
-    ...    other_messages=${protected_irs}
-    ...    sender_nonce=${nonces}[3]
-    ...    transaction_id=${ids}[3]
-    RETURN   ${nested}
-
-Skip If Cert Or Key Not Set
-    [Documentation]    Skip the test if the certificate or key is not set
-    ${is_set}=    Is Certificate And Key Set    ${OTHER_TRUSTED_PKI_CERT}    ${OTHER_TRUSTED_PKI_KEY}
-    Skip If    not ${is_set}    Skipped because `OTHER_TRUSTED_PKI_KEY` and/or `OTHER_TRUSTED_PKI_CERT` are not set.
 
 
 *** Test Cases ***
@@ -194,6 +147,28 @@ CA MUST Respond with MAC To Added Protection For MAC Inner Request
         Fail    The response to the wrapped protected message was not MAC-based protected.
     END
 
+CA MUST Respond with A Correct PVNO For Inner Added Protection
+    [Documentation]    According to RFC 9483 Section 3.1 and RFC 9480 Section 7 the `pvno` field in the header of a
+    ...    PKIMessage MUST be set to the request message's `pvno` value when the response is returned. We send a
+    ...    added protection nested PKIMessage with pvno set to 2 and a inner PKIMessage with pvno set to 3. The CA
+    ...    MUST respond with a message that has the `pvno` value set to 3.
+    [Tags]    adding-protection    nested    positive   added-protection   pvno
+    Skip If Cert Or Key Not Set
+    ${protected_ir}=    Default Build Inner IR Message    pvno=3
+    ${nested}=    Build Nested PKIMessage
+    ...    exclude_fields=${None}
+    ...    sender=${SENDER}
+    ...    recipient=${RECIPIENT}
+    ...    other_messages=${protected_ir}
+    ...    for_added_protection=True
+    ...    pvno=3
+    ${prot_nested}=    Default Protect With Trusted Cert    ${nested}
+    ${response}=    Exchange PKIMessage    ${prot_nested}
+    PKIMessage Body Type Must Be    ${response}    ip
+    PKIStatus Must Be    ${response}    status=accepted
+    ${response_pvno}=    Get Asn1 Value As Number     ${response}    header.pvno
+    Should Be Equal As Integers    ${response_pvno}    3
+
 ## Section 5.2.2.2. Batching Messages
 
 CA MUST Accept Valid Nested Batch Message
@@ -220,7 +195,7 @@ CA MUST Check If The Nested Batch Message Has A Unique transactionID
     [Tags]    batching    header    negative    nested   batch
     Skip If Cert Or Key Not Set
     ${ids}=    Generate Unique Byte Values    length=3
-    VAR    ${ids_dup}    ${ids}[0]    ${ids}[1]    ${ids}[2]    ${ids}[1]
+    VAR    ${ids_dup}=    ${ids}[0]    ${ids}[1]    ${ids}[2]    ${ids}[1]
     ${nested}=    Generate Protected Nested PKIMessage       ids=${ids_dup}
     ${prot_nested}=    Default Protect With Trusted Cert    ${nested}
     ${response}=    Exchange PKIMessage    ${prot_nested}
@@ -236,7 +211,7 @@ CA MUST Check If The Nested Batch Message Has A Unique senderNonce
     [Tags]    batching    header    negative    nested   batch
     Skip If Cert Or Key Not Set
     ${nonces}=    Generate Unique Byte Values    length=3
-    VAR    ${nonces_dup}   ${nonces}[0]    ${nonces}[1]    ${nonces}[2]    ${nonces}[1]
+    VAR    ${nonces_dup}=   ${nonces}[0]    ${nonces}[1]    ${nonces}[2]    ${nonces}[1]
     ${nested}=    Generate Protected Nested PKIMessage   nonces=${nonces_dup}
     ${prot_nested}=    Default Protect With Trusted Cert    ${nested}
     ${response}=    Exchange PKIMessage    ${prot_nested}
@@ -262,6 +237,112 @@ CA MUST Check The Protection Of All Inner Messages
     PKIMessage Body Type Must Be    ${response}    error
     PKIStatus Must Be    ${response}    status=rejection
     PKIStatusInfo Failinfo Bit Must Be    ${response}    failinfo=badMessageCheck   exclusive=True
+
+CA MUST Respond With Correct PVNO For Outer And Inner Batch Message
+    [Documentation]    According to RFC 9483 Section 3.1 and RFC 9480 Section 7, the `pvno` field in the
+    ...    response MUST match the `pvno` of the corresponding request. We send a nested batch PKIMessage
+    ...    where the outer message has `pvno` set to 3 and all three inner IR messages have `pvno` set to 2.
+    ...    The CA MUST respond with a nested message where the outer response has `pvno` 3 and each inner
+    ...    `ip` response has `pvno` 2.
+    [Tags]    batching    nested    positive    batch    pvno
+    Skip If Cert Or Key Not Set
+    ${nonces}=    Generate Unique Byte Values    length=4
+    ${ids}=    Generate Unique Byte Values    length=4
+    VAR    @{inner_irs}=    @{EMPTY}
+    FOR    ${i}    IN RANGE    3
+        ${ir}=    Default Build Inner IR Message
+        ...    pvno=2
+        ...    transaction_id=${ids}[${i}]
+        ...    sender_nonce=${nonces}[${i}]
+        Append To List    ${inner_irs}    ${ir}
+    END
+    ${nested}=    Build Nested PKIMessage
+    ...    recipient=${RECIPIENT}
+    ...    other_messages=${inner_irs}
+    ...    sender_nonce=${nonces}[3]
+    ...    transaction_id=${ids}[3]
+    ...    pvno=3
+    ${prot_nested}=    Default Protect With Trusted Cert    ${nested}
+    ${response}=    Exchange PKIMessage    ${prot_nested}
+    PKIMessage Body Type Must Be    ${response}    nested
+    ${outer_pvno}=    Get Asn1 Value As Number    ${response}    header.pvno
+    Should Be Equal As Integers    ${outer_pvno}    3
+    FOR    ${i}    IN RANGE    3
+        ${inner_response}=    Get Inner PKIMessage    ${response}    index=${i}
+        ${inner_pvno}=    Get Asn1 Value As Number    ${inner_response}    header.pvno
+        Should Be Equal As Integers    ${inner_pvno}    2
+    END
+
+CA MUST Respond With Correct PVNO For Outer And Inner Batch Message Reversed
+    [Documentation]    According to RFC 9483 Section 3.1 and RFC 9480 Section 7, the `pvno` field in the
+    ...    response MUST match the `pvno` of the corresponding request. We send a nested batch PKIMessage
+    ...    where the outer message has `pvno` set to 2 and all three inner IR messages have `pvno` set to 3.
+    ...    The CA MUST respond with a nested message where the outer response has `pvno` 2 and each inner
+    ...    `ip` response has `pvno` 3.
+    [Tags]    batching    nested    positive    batch    pvno
+    Skip If Cert Or Key Not Set
+    ${nonces}=    Generate Unique Byte Values    length=4
+    ${ids}=    Generate Unique Byte Values    length=4
+    VAR    @{inner_irs}=    @{EMPTY}
+    FOR    ${i}    IN RANGE    3
+        ${ir}=    Default Build Inner IR Message
+        ...    pvno=3
+        ...    transaction_id=${ids}[${i}]
+        ...    sender_nonce=${nonces}[${i}]
+        Append To List    ${inner_irs}    ${ir}
+    END
+    ${nested}=    Build Nested PKIMessage
+    ...    recipient=${RECIPIENT}
+    ...    other_messages=${inner_irs}
+    ...    sender_nonce=${nonces}[3]
+    ...    transaction_id=${ids}[3]
+    ...    pvno=2
+    ${prot_nested}=    Default Protect With Trusted Cert    ${nested}
+    ${response}=    Exchange PKIMessage    ${prot_nested}
+    PKIMessage Body Type Must Be    ${response}    nested
+    ${outer_pvno}=    Get Asn1 Value As Number    ${response}    header.pvno
+    Should Be Equal As Integers    ${outer_pvno}    2
+    FOR    ${i}    IN RANGE    3
+        ${inner_response}=    Get Inner PKIMessage    ${response}    index=${i}
+        ${inner_pvno}=    Get Asn1 Value As Number    ${inner_response}    header.pvno
+        Should Be Equal As Integers    ${inner_pvno}    3
+    END
+
+CA MUST Respond With Correct PVNO For Outer And Inner Batch Message Mixed
+    [Documentation]    According to RFC 9483 Section 3.1 and RFC 9480 Section 7, the `pvno` field in the
+    ...    response MUST match the `pvno` of the corresponding request. We send a nested batch PKIMessage
+    ...    where the outer message has `pvno` set to 3 and three inner IR messages have `pvno` set to 2, 3, and 2.
+    ...    The CA MUST respond with a nested message where the outer response has `pvno` 3 and each inner
+    ...    `ip` response has the corresponding `pvno` (2, 3, 2).
+    [Tags]    batching    nested    positive    batch    pvno
+    Skip If Cert Or Key Not Set
+    ${nonces}=    Generate Unique Byte Values    length=4
+    ${ids}=    Generate Unique Byte Values    length=4
+    VAR    @{inner_irs}=    @{EMPTY}
+    VAR    @{expected_pvnos}=    ${2}    ${3}    ${2}
+    FOR    ${i}    IN RANGE    3
+        ${ir}=    Default Build Inner IR Message
+        ...    pvno=${expected_pvnos}[${i}]
+        ...    transaction_id=${ids}[${i}]
+        ...    sender_nonce=${nonces}[${i}]
+        Append To List    ${inner_irs}    ${ir}
+    END
+    ${nested}=    Build Nested PKIMessage
+    ...    recipient=${RECIPIENT}
+    ...    other_messages=${inner_irs}
+    ...    sender_nonce=${nonces}[3]
+    ...    transaction_id=${ids}[3]
+    ...    pvno=3
+    ${prot_nested}=    Default Protect With Trusted Cert    ${nested}
+    ${response}=    Exchange PKIMessage    ${prot_nested}
+    PKIMessage Body Type Must Be    ${response}    nested
+    ${outer_pvno}=    Get Asn1 Value As Number    ${response}    header.pvno
+    Should Be Equal As Integers    ${outer_pvno}    3
+    FOR    ${i}    IN RANGE    3
+        ${inner_response}=    Get Inner PKIMessage    ${response}    index=${i}
+        ${inner_pvno}=    Get Asn1 Value As Number    ${inner_response}    header.pvno
+        Should Be Equal As Integers    ${inner_pvno}    ${expected_pvnos}[${i}]
+    END
 
 ### Section 5.2.3 Replacing Protection
 
@@ -470,3 +551,51 @@ CA MUST Reject Batched CRR From EE
 ## Section 5.3.1 Requesting a Certificate
 # Out of scope for this test suite. However, a user may add checks for the local EE
 # subject name against the PKI policy or other policy checks.
+
+
+*** Keywords ***
+Default Build Inner IR Message
+    [Documentation]    Build an inner IR message with the default signature protection
+    [Arguments]    &{params}
+    ${cert_template}   ${key}=    Generate CertTemplate For Testing
+    ${ir}=    Build Ir From Key  ${key}  cert_template=${cert_template}   recipient=${RECIPIENT}   &{params}
+    IF   ${ALLOW_UNPROTECTED_INNER_MESSAGE}
+        RETURN    ${ir}
+    ELSE
+        ${protected_ir}=    Protect PKIMessage    ${ir}    signature    private_key=${INNER_KEY}    cert=${INNER_CERT}
+        RETURN    ${protected_ir}
+    END
+    RETURN    ${ir}
+
+Generate Protected Nested PKIMessage
+    [Documentation]    Generate a unprotected nested PKIMessage with the given sender nonces and ids.
+    ...
+    ...            Returns:
+    ...             - a nested PKIMessage with the IR messages (unprotected or protected).
+    [Tags]    loop    nested
+    [Arguments]    ${nonces}=${EMPTY}    ${ids}=${EMPTY}
+    ${nonce_length}=    Get Length    ${nonces}
+    IF   ${nonce_length} < 4
+        ${nonces}=    Generate Unique Byte Values    length=4
+    END
+    ${id_length}=    Get Length    ${ids}
+    IF   ${id_length} < 4
+        ${ids}=    Generate Unique Byte Values    length=4
+    END
+    VAR   @{protected_irs}=    @{EMPTY}
+    FOR    ${i}    IN RANGE    3
+        ${protected_ir}=    Default Build Inner IR Message    transaction_id=${ids}[${i}]
+        ...                 sender_nonce=${nonces}[${i}]
+        Append To List    ${protected_irs}    ${protected_ir}
+    END
+    ${nested}=  Build Nested PKIMessage
+    ...    recipient=${RECIPIENT}
+    ...    other_messages=${protected_irs}
+    ...    sender_nonce=${nonces}[3]
+    ...    transaction_id=${ids}[3]
+    RETURN   ${nested}
+
+Skip If Cert Or Key Not Set
+    [Documentation]    Skip the test if the certificate or key is not set
+    ${is_set}=    Is Certificate And Key Set    ${OTHER_TRUSTED_PKI_CERT}    ${OTHER_TRUSTED_PKI_KEY}
+    Skip If    not ${is_set}    Skipped because `OTHER_TRUSTED_PKI_KEY` and/or `OTHER_TRUSTED_PKI_CERT` are not set.

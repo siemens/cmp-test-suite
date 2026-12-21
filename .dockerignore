@@ -6,5 +6,8 @@ venv*
 __pycache__
 .git
 liboqs-python
+liboqs-python-stateful-sig
 data/EJBCA/*.tar.gz
 data/pqc-certificates
+.robotcode_cache
+.robocop_cache

@@ -42,13 +42,11 @@ from pyasn1_alt_modules import (
 
 from pq_logic.tmp_oids import (
     CHEMPAT_OID_2_NAME,
-    COMPOSITE_KEM07_OID_2_NAME,
+    COMPOSITE_KEM_OID_2_NAME,
     COMPOSITE_SIG_OID_TO_NAME,
     FALCON_NAME_2_OID,
     FRODOKEM_NAME_2_OID,
     MCELIECE_NAME_2_OID,
-    id_altSignatureExt,
-    id_altSubPubKeyExt,
     id_ce_deltaCertificateDescriptor,
     id_relatedCert,
     id_sntrup761,
@@ -317,16 +315,6 @@ CURVE_NAMES_TO_INSTANCES: Dict[str, ec.EllipticCurve] = {
     "secp384r1": ec.SECP384R1(),  # NIST P-384
     "secp521r1": ec.SECP521R1(),  # NIST P-521
     "secp256k1": ec.SECP256K1(),  # SECG curve over a 256 bit prime field (used in Bitcoin)
-    "sect163k1": ec.SECT163K1(),  # SECG/WTLS curve over a 163 bit binary field
-    "sect163r2": ec.SECT163R2(),  # SECG curve over a 163 bit binary field
-    "sect233k1": ec.SECT233K1(),  # SECG curve over a 233 bit binary field
-    "sect233r1": ec.SECT233R1(),  # SECG curve over a 233 bit binary field
-    "sect283k1": ec.SECT283K1(),  # SECG curve over a 283 bit binary field
-    "sect283r1": ec.SECT283R1(),  # SECG curve over a 283 bit binary field
-    "sect409k1": ec.SECT409K1(),  # SECG curve over a 409 bit binary field
-    "sect409r1": ec.SECT409R1(),  # SECG curve over a 409 bit binary field
-    "sect571k1": ec.SECT571K1(),  # SECG curve over a 571 bit binary field
-    "sect571r1": ec.SECT571R1(),  # SECG curve over a 571 bit binary field
     "brainpoolP256r1": ec.BrainpoolP256R1(),  # Brainpool curve over a 256 bit prime field
     "brainpoolP384r1": ec.BrainpoolP384R1(),  # Brainpool curve over a 384 bit prime field
     "brainpoolP512r1": ec.BrainpoolP512R1(),  # Brainpool curve over a 512 bit prime field
@@ -748,7 +736,7 @@ PQ_OID_2_NAME = {y: x for x, y in PQ_NAME_2_OID.items()}
 KEM_OID_2_NAME = {y: x for x, y in PQ_KEM_NAME_2_OID.items()}
 KEM_OID_2_NAME.update(CHEMPAT_OID_2_NAME)
 KEM_OID_2_NAME.update({univ.ObjectIdentifier(XWING_OID_STR): "xwing"})
-KEM_OID_2_NAME.update(COMPOSITE_KEM07_OID_2_NAME)
+KEM_OID_2_NAME.update(COMPOSITE_KEM_OID_2_NAME)
 KEM_OID_2_NAME.update({rfc5990.id_kem_rsa: "rsa-kem"})
 
 KEM_NAME_2_OID = {y: x for x, y in KEM_OID_2_NAME.items()}
@@ -766,7 +754,7 @@ TRAD_STR_OID_TO_KEY_NAME = {
 HYBRID_KEM_OID_2_NAME = {}
 HYBRID_KEM_OID_2_NAME.update(CHEMPAT_OID_2_NAME)
 HYBRID_KEM_OID_2_NAME.update({univ.ObjectIdentifier(XWING_OID_STR): "xwing"})
-HYBRID_KEM_OID_2_NAME.update(COMPOSITE_KEM07_OID_2_NAME)
+HYBRID_KEM_OID_2_NAME.update(COMPOSITE_KEM_OID_2_NAME)
 
 COMPOSITE_SIG_NAME_TO_OID = {y: x for x, y in COMPOSITE_SIG_OID_TO_NAME.items()}
 
@@ -805,8 +793,6 @@ EXTENSION_NAME_2_OID = {
     "alt_sig_val": id_ce_altSignatureValue,
     "alt_spki": id_ce_subjectAltPublicKeyInfo,
     "crl": rfc5280.id_ce_cRLDistributionPoints,
-    "sun_hybrid_alt_sig": id_altSignatureExt,
-    "sun_hybrid_alt_pubkey": id_altSubPubKeyExt,
     "idp": rfc5280.id_ce_issuingDistributionPoint,
     "related_cert": id_relatedCert,
     "private_key_usage_period": rfc5280.id_ce_privateKeyUsagePeriod,
@@ -845,7 +831,7 @@ ALL_KNOWN_OIDS_2_NAME["id_ecDH"] = rfc6664.id_ecDH
 ALL_KNOWN_OIDS_2_NAME["id_ecMQV"] = rfc6664.id_ecMQV
 ALL_KNOWN_OIDS_2_NAME.update(ALL_SIG_ALG_OID_2_NAME)
 ALL_KNOWN_OIDS_2_NAME.update(EXTENSION_OID_2_NAME)
-ALL_KNOWN_OIDS_2_NAME.update(COMPOSITE_KEM07_OID_2_NAME)
+ALL_KNOWN_OIDS_2_NAME.update(COMPOSITE_KEM_OID_2_NAME)
 ALL_KNOWN_NAMES_2_OID = {y: x for x, y in ALL_KNOWN_OIDS_2_NAME.items()}
 
 

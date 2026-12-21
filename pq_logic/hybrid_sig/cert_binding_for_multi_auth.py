@@ -15,7 +15,7 @@ https://datatracker.ietf.org/doc/draft-ietf-lamps-cert-binding-for-multi-auth/
 import email
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from cryptography import x509
@@ -509,10 +509,9 @@ def _validate_is_ca_cert(extensions: rfc9480.Extensions) -> bool:
     extn = certextractutils.get_extension(extensions, rfc5280.id_ce_basicConstraints)
     if extn is None:
         return False
-    ca_extn, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.BasicConstraints())  # type: ignore
+    ca_extn, rest = try_decode_pyasn1(extn["extnValue"].asOctets(), rfc5280.BasicConstraints())
     if rest:
         raise BadAsn1Data("`BasicConstraints`")
-    ca_extn: rfc5280.BasicConstraints
     return ca_extn["cA"]
 
 
@@ -612,7 +611,7 @@ def server_side_validate_cert_binding_for_multi_auth(ee_cert, related_cert) -> N
     # SHOULD determine that all certificates are valid at the time of issuance.
     # The usable overlap of validity periods is a Subscriber concern.
 
-    now = datetime.now()
+    now = datetime.now(timezone.utc).replace(microsecond=0)
 
     val_cert_a = related_cert["tbsCertificate"]["validity"]
     cert_b = ee_cert["tbsCertificate"]["validity"]

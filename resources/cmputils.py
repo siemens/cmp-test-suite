@@ -55,6 +55,7 @@ from resources.convertutils import copy_asn1_certificate, str_to_bytes
 from resources.exceptions import BadAsn1Data, BadCertTemplate, BadDataFormat, BadRequest
 from resources.typingutils import (
     CertObjOrPath,
+    CertReqMsgsType,
     ControlsType,
     ExtensionsParseType,
     PrivateKey,
@@ -89,7 +90,7 @@ def _prepare_pki_header(
     if "pvno" not in exclude_fields:
         if pvno is None:
             pvno = 2
-        pki_header["pvno"] = univ.Integer(pvno)  # type: ignore
+        pki_header["pvno"] = univ.Integer(pvno)
 
     if "sender" not in exclude_fields:
         pki_header["sender"] = prepareutils.parse_to_general_name(sender)
@@ -183,7 +184,7 @@ def prepare_pki_message(
     implicit_confirm: bool = False,
     recip_kid: Optional[bytes] = None,
     sender_kid: Optional[bytes] = None,
-    message_time: Optional[useful.GeneralizedTime] = None,
+    message_time: Optional[Union[useful.GeneralizedTime, datetime]] = None,
     pki_free_text: Optional[Union[List[str], str]] = None,
     pvno: Optional[Strint] = 2,
     **kwargs,
@@ -234,8 +235,7 @@ def prepare_pki_message(
         if message_time is None:
             # the date is not correctly converted, so that it could happen for test cases,
             # that the messageTime is in the future. So a slightly older time is used
-            date_time = datetime.now(timezone.utc) - timedelta(seconds=3)
-            message_time = useful.GeneralizedTime().fromDateTime(date_time)
+            message_time = datetime.now(timezone.utc) - timedelta(seconds=3)
 
         msg_time_obj = prepareutils.convert_to_generalized_time(
             message_time,
@@ -467,7 +467,7 @@ def build_p10cr_from_key(  # noqa D417 undocumented-param
         spki=spki,
         hash_alg=params.get("hash_alg", "sha256"),
         use_rsa_pss=params.get("use_rsa_pss", False),
-        version=params.get("version", 0),  # type: ignore
+        version=params.get("version", 0),
         extensions=params.get("extensions", None),
     )
     return build_p10cr_from_csr(
@@ -564,7 +564,7 @@ def prepare_old_cert_id_control(
         ser_num += 1
 
     if cert is not None:
-        cert_issuer = utils.get_openssl_name_notation(cert["tbsCertificate"]["issuer"])  # type: ignore
+        cert_issuer = utils.get_openssl_name_notation(cert["tbsCertificate"]["issuer"])
         cert_issuer: Optional[str]
     else:
         cert_issuer = None
@@ -1098,8 +1098,7 @@ def validate_reg_token_control(  # noqa D417 undocumented-param
 
     _check_unique_controls(controls)
 
-    reg_token, rest = try_decode_pyasn1(der_data, rfc4211.RegToken())  # type: ignore
-    reg_token: rfc4211.RegToken
+    reg_token, rest = try_decode_pyasn1(der_data, rfc4211.RegToken())
 
     if rest:
         raise BadAsn1Data("RegToken")
@@ -1189,8 +1188,7 @@ def validate_authenticator_control(  # noqa D417 undocumented-param
 
     _check_unique_controls(controls)
 
-    auth_info, rest = try_decode_pyasn1(der_data, rfc4211.Authenticator())  # type: ignore
-    auth_info: rfc4211.Authenticator
+    auth_info, rest = try_decode_pyasn1(der_data, rfc4211.Authenticator())
 
     if rest:
         raise BadAsn1Data("Authenticator")
@@ -2040,19 +2038,20 @@ def prepare_sig_popo_structure(
 @keyword(name="Prepare Signature POPO")
 def prepare_signature_popo(  # noqa: D417 undocumented-param
     signing_key: SignKey,
-    cert_request: rfc4211.CertRequest,
+    cert_request: Optional[rfc4211.CertRequest] = None,
     hash_alg: Optional[str] = "sha256",
     bad_pop: bool = False,
     use_rsa_pss: bool = False,
     add_params_rand_val: bool = False,
     sender: Optional[str] = None,
+    signature: Optional[bytes] = None,
 ) -> rfc4211.ProofOfPossession:
     """Prepare Proof-of-Possession for a certificate request.
 
     Arguments:
     ---------
         - `signing_key`: The private key used for signing the certificate request.
-        - `cert_request`: The certificate request to sign.
+        - `cert_request`: The certificate request to sign. Defaults to `None`.
         - `hash_alg`: The hash algorithm used for signing. Defaults to `sha256`.
         - `bad_pop`: If `True`, the first byte of the signature will be modified to create an invalid.
         POP signature.
@@ -2060,6 +2059,7 @@ def prepare_signature_popo(  # noqa: D417 undocumented-param
         - `add_params_rand_val`: If `True`, the random value will be added to the parameters field of the signature
         alg id. Defaults to `False`.
         - `sender`: The sender information for `POPOSigningKeyInput`, which **MUST** be absent. Defaults to `None`.
+        - `signature`: The optional signature to be included in the POPO, provided as a bytes. Defaults to `None`.
 
     Returns:
     -------
@@ -2070,13 +2070,17 @@ def prepare_signature_popo(  # noqa: D417 undocumented-param
     | ${popo}= | Prepare Signature POPO | ${signing_key} | ${cert_request} | hash_alg=sha256 |
 
     """
-    der_cert_request = encoder.encode(cert_request)
-    signature = cryptoutils.sign_data(
-        data=der_cert_request,
-        key=signing_key,
-        hash_alg=hash_alg,
-        use_rsa_pss=use_rsa_pss,
-    )
+    if cert_request is None and signature is None:
+        raise ValueError("Either `cert_request` or `signature` must be provided to prepare the signature POPO.")
+
+    if signature is None:
+        der_cert_request = encoder.encode(cert_request)
+        signature = cryptoutils.sign_data(
+            data=der_cert_request,
+            key=signing_key,
+            hash_alg=hash_alg,
+            use_rsa_pss=use_rsa_pss,
+        )
     logging.info("Calculated POPO without manipulation: %s", signature.hex())
 
     alg_id = prepare_alg_ids.prepare_sig_alg_id(
@@ -2251,7 +2255,7 @@ def build_key_update_request(  # noqa D417 undocumented-param
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = "sender,senderKID",
     use_controls: bool = False,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a Key Update Request (KUR) `PKIMessage` for updating a certificate with a new key.
@@ -2367,7 +2371,7 @@ def _parse_pvno(pvno: Optional[Strint], for_kga: bool, default: int = 2) -> int:
 
 def _prepare_build_cert_req_msgs_pkimessage(
     body_name: str,
-    cert_req_msg: Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg],
+    cert_req_msg: CertReqMsgsType,
     sender: Union[str, rfc9480.GeneralName],
     recipient: Union[str, rfc9480.GeneralName],
     **params,
@@ -2409,7 +2413,7 @@ def build_ir_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     bad_pop: bool = False,
     spki: Optional[rfc5280.SubjectPublicKeyInfo] = None,
     for_mac: bool = False,
@@ -2497,7 +2501,7 @@ def build_cr_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a `cr` (Certificate Request) type PKIMessage using a signing key and specified parameters.
@@ -2577,7 +2581,7 @@ def build_krr_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ) -> PKIMessageTMP:
     """Create a Key-Recovery Request (KRR) PKIMessage using a signing key and specified parameters.
@@ -2652,7 +2656,7 @@ def build_ccr_from_key(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = "sender,senderKID",
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create an `Crr` (Cross-Certification Request) PKIMessage using a signing key and specified parameters.
@@ -2732,7 +2736,7 @@ def build_ir_from_csr(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a PKIMessage of type `ir` (Initialization Request) from a PKCS#10 CSR and a signing key.
@@ -2812,7 +2816,7 @@ def build_cr_from_csr(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a PKIMessage of type `cr` (Certification Request) from a PKCS#10 CSR and a signing key.
@@ -2893,7 +2897,7 @@ def build_ccr_from_csr(  # noqa D417 undocumented-param
     sender: str = "tests@example.com",
     recipient: str = "testr@example.com",
     exclude_fields: Optional[str] = None,
-    cert_req_msg: Optional[Union[List[rfc4211.CertReqMsg], rfc4211.CertReqMsg]] = None,
+    cert_req_msg: Optional[CertReqMsgsType] = None,
     **params,
 ):
     """Create a PKIMessage of type `crr` (Cross-Certification Request) from a PKCS#10 CSR and a signing key.
@@ -3280,7 +3284,7 @@ def extract_fields_for_exchange(
     :param use_fresh_nonce: Whether to use a fresh nonce. Defaults to `False`.
     :return: The extracted fields in a dictionary with the field name as key and the value as value.
     """
-    to_exclude = exclude_fields or []  # type: ignore
+    to_exclude = exclude_fields or []
     extracted_fields = {}
 
     if "transactionID" not in to_exclude:
@@ -3379,7 +3383,6 @@ def _process_single_cert_conf_cert(
 
 def _get_cert_req_id(
     cert_resp: rfc9480.CertResponse,
-    length: int = 0,
     cert_req_id: Optional[Strint] = None,
 ) -> Strint:
     """Get the certificate request ID from the response message.
@@ -3388,9 +3391,6 @@ def _get_cert_req_id(
     :param length: The length of the certificate request ID. Defaults to `0`.
     :param cert_req_id: The certificate request ID to use. If not provided, it will be extracted from the response.
     """
-    if length == 1 and cert_req_id is None:
-        # To fix for `p10cr` response were the certReqId is `-1`.
-        return max(int(cert_resp["certReqId"]), 0)
     return int(cert_req_id) if cert_req_id is not None else int(cert_resp["certReqId"])
 
 
@@ -3527,13 +3527,11 @@ def build_cert_conf_from_resp(  # noqa D417 undocumented-param
         entry: rfc9480.CertResponse
         cert_chain = certutils.build_cmp_chain_from_pkimessage(ca_message, for_issued_cert=True)
         for i, entry in enumerate(cert_resp_msg):
-            # remove the tagging.
             cert_req_id = _get_cert_req_id(
                 cert_resp=entry,
-                length=len(cert_resp_msg),
                 cert_req_id=cert_req_id,
             )
-
+            # remove the tagging
             tmp_cert = get_cert_from_pkimessage(ca_message, cert_number=i)
 
             cert_status = _process_single_cert_conf_cert(
@@ -3715,6 +3713,18 @@ def parse_pkimessage(data: bytes) -> PKIMessageTMP:  # noqa D417 undocumented-pa
         raise ValueError(f"Failed to parse PKIMessage: {str(err)[:100]} ...") from err
 
     return pki_message
+
+
+@not_keyword
+def try_decode_nested_pkimessage(data: bytes) -> Tuple[PKIMessageTMP, bytes]:
+    """Decode a PKIMessage, expanding nested messages, and return the trailing bytes.
+
+    :param data: The DER-encoded PKIMessage.
+    :return: The decoded `PKIMessageTMP` and the bytes after it.
+    """
+    pki_message = parse_pkimessage(data)
+    _, rest = decoder.decode(data, PKIMessageTMP())
+    return pki_message, rest
 
 
 @keyword(name="Get Status From PKIMessage")
@@ -4018,7 +4028,7 @@ def prepare_extra_certs(certs: Sequence[rfc9480.CMPCertificate]):
     :return: An `univ.SequenceOf` object filled with `rfc9480.CMPCertificate` instances.
     """
     extra_certs_wrapper: univ.SequenceOf = (
-        univ.SequenceOf(componentType=rfc9480.CMPCertificate())  # type: ignore
+        univ.SequenceOf(componentType=rfc9480.CMPCertificate())
         .subtype(subtypeSpec=constraint.ValueSizeConstraint(1, rfc9480.MAX))
         .subtype(explicitTag=Tag(tagClassContext, tagFormatSimple, 1))
     )
@@ -4037,7 +4047,7 @@ def prepare_extra_certs_from_path(path: str, recursive: bool = False) -> univ.Se
     :return: An `univ.SequenceOf` object filled with `rfc9480.CMPCertificate` instances.
     """
     extra_certs_wrapper = (
-        univ.SequenceOf(componentType=rfc9480.CMPCertificate())  # type: ignore
+        univ.SequenceOf(componentType=rfc9480.CMPCertificate())
         .subtype(subtypeSpec=constraint.ValueSizeConstraint(1, rfc9480.MAX))
         .subtype(explicitTag=Tag(tagClassContext, tagFormatSimple, 1))
     )
@@ -4116,7 +4126,7 @@ def _prepare_generalinfo(
     :raises ValueError: If decoding the DER-encoded structure results in leftover bytes.
     """
     general_info_wrapper = (
-        univ.SequenceOf(componentType=rfc9480.InfoTypeAndValue())  # type: ignore
+        univ.SequenceOf(componentType=rfc9480.InfoTypeAndValue())
         .subtype(subtypeSpec=constraint.ValueSizeConstraint(1, rfc9480.MAX))
         .subtype(explicitTag=Tag(tagClassContext, tagFormatSimple, 8))
     )
@@ -4134,9 +4144,9 @@ def _prepare_generalinfo(
         new_time = datetime.now(timezone.utc)
         new_time = new_time + timedelta(seconds=int(confirm_wait_time))
         if negative_value:
-            new_time = useful.UTCTime().fromDateTime(new_time)
+            new_time = prepareutils.prepare_utc_time(new_time)
         else:
-            new_time = useful.GeneralizedTime().fromDateTime(new_time)
+            new_time = prepareutils.prepare_generalized_time(new_time)
 
         confirm_wait_time_obj["infoValue"] = new_time
         general_info_wrapper.append(confirm_wait_time_obj)
@@ -4406,9 +4416,9 @@ def _patch_senderkid_for_mac(sender: rfc9480.GeneralName, negative: bool) -> byt
         raise ValueError("The 'directoryName' must contain a common name (CN) for MAC-based protection.")
 
     if negative:
-        common_name = modify_random_str(common_name)  # type: ignore
+        common_name = modify_random_str(common_name)
 
-    return common_name.encode("utf-8")  # type: ignore
+    return common_name.encode("utf-8")
 
 
 @keyword(name="Patch senderKID")
@@ -4815,7 +4825,7 @@ def build_cmp_revoke_request(  # noqa D417 undocumented-param
             cert = certutils.parse_certificate(der_data)
 
     rev_req_content = prepare_rev_req_content(
-        cert=cert,  # type: ignore
+        cert=cert,
         reason=reason,
         serial_number=serial_number,
         crl_entry_details=crl_entry_details,
@@ -5200,7 +5210,7 @@ def verify_statusstring(  # noqa D417 undocumented-param
           must contain all of these phrases for the check to pass. Defaults to `None`.
         - `index`: The index of the `statusString` to be verified. Can be either a string or integer. Defaults to `0`.
         - `must_be_present`: If `True`, the `PKIFreeText` must be present inside the `PKIStatusInfo`. \
-        Defaults to `False`.
+        If `False` and the field is absent, the text checks are skipped. Defaults to `False`.
 
     Raises:
     ------
@@ -5219,6 +5229,9 @@ def verify_statusstring(  # noqa D417 undocumented-param
     if not pki_free_text.isValue:
         if must_be_present:
             raise ValueError("The `statusString` field is not present in the `PKIStatusInfo`.")
+        # The field is OPTIONAL (RFC 9483 Sections 3.6.4 and 4.2), so there is no text to check.
+        logging.info("The `statusString` field is not present, so the text checks are skipped.")
+        return
 
     status_text = pki_free_text[int(index)]
 
@@ -5666,7 +5679,7 @@ def build_kem_based_mac_protected_message(  # noqa: D417 Missing argument descri
         elif isinstance(ca_key, HybridKEMPublicKey):
             shared_secret, ct = ca_key.encaps(client_key)  # type: ignore
         else:
-            shared_secret, ct = ca_key.encaps()  # type: ignore
+            shared_secret, ct = ca_key.encaps()
 
         kem_ct_info = protectionutils.prepare_kem_ciphertextinfo(
             key=ca_key,

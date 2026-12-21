@@ -7,10 +7,11 @@
 # LEN28:  File is too long.
 
 *** Settings ***
-Documentation    Test cases for Composite Signature Algorithms in all flavors. Supports version 3 and 4.
+Documentation    Test cases for Composite Signature Algorithms in all flavors. Supports version 14 of the draft.
 
-Resource            ../config/${environment}.robot
+Resource            ../config/${ENVIRONMENT}.resource
 Resource            ../resources/keywords.resource
+Resource            ../resources/setup_keywords.resource
 Library             Collections
 Library             OperatingSystem
 Library             ../resources/utils.py
@@ -25,163 +26,157 @@ Library             ../pq_logic/hybrid_prepare.py
 Library             ../pq_logic/pq_verify_logic.py
 
 Test Tags           hybrid   hybrid-sig  composite-sig  verbose-alg  verbose-tests   pre_hash
-Suite Setup    Set Up Test Suite
+Suite Setup    Set Up Composite Sig Suite
 Test Template     Request With Composite Sig
 
 
 *** Test Cases ***    ALGORITHM    USE_RSA_PSS    badPOP
-Invalid COMPOSITE-SIG-13-ML-DSA-44-RSA2048-PSS Request
-     ...    composite-sig-13-ml-dsa-44-rsa2048-pss    True    True
+Invalid COMPOSITE-SIG-ML-DSA-44-RSA2048-PSS Request
+     ...    composite-sig-ml-dsa-44-rsa2048-pss    True    True
      [Tags]    negative  rsa  rsa-pss
 
-Valid COMPOSITE-SIG-13-ML-DSA-44-RSA2048-PSS Request
-     ...    composite-sig-13-ml-dsa-44-rsa2048-pss    True    False
+Valid COMPOSITE-SIG-ML-DSA-44-RSA2048-PSS Request
+     ...    composite-sig-ml-dsa-44-rsa2048-pss    True    False
      [Tags]    positive  rsa  rsa-pss
 
-Invalid COMPOSITE-SIG-13-ML-DSA-44-RSA2048 Request
-     ...    composite-sig-13-ml-dsa-44-rsa2048    False    True
+Invalid COMPOSITE-SIG-ML-DSA-44-RSA2048 Request
+     ...    composite-sig-ml-dsa-44-rsa2048    False    True
      [Tags]    negative  rsa
 
-Valid COMPOSITE-SIG-13-ML-DSA-44-RSA2048 Request
-     ...    composite-sig-13-ml-dsa-44-rsa2048    False    False
+Valid COMPOSITE-SIG-ML-DSA-44-RSA2048 Request
+     ...    composite-sig-ml-dsa-44-rsa2048    False    False
      [Tags]    positive  rsa
 
-Invalid COMPOSITE-SIG-13-ML-DSA-44-ED25519 Request
-     ...    composite-sig-13-ml-dsa-44-ed25519    False    True
+Invalid COMPOSITE-SIG-ML-DSA-44-ED25519 Request
+     ...    composite-sig-ml-dsa-44-ed25519    False    True
      [Tags]    negative  ed25519
 
-Valid COMPOSITE-SIG-13-ML-DSA-44-ED25519 Request
-     ...    composite-sig-13-ml-dsa-44-ed25519    False    False
+Valid COMPOSITE-SIG-ML-DSA-44-ED25519 Request
+     ...    composite-sig-ml-dsa-44-ed25519    False    False
      [Tags]    positive  ed25519
 
-Invalid COMPOSITE-SIG-13-ML-DSA-44-ECDSA-SECP256R1 Request
-     ...    composite-sig-13-ml-dsa-44-ecdsa-secp256r1    False    True
+Invalid COMPOSITE-SIG-ML-DSA-44-ECDSA-SECP256R1 Request
+     ...    composite-sig-ml-dsa-44-ecdsa-secp256r1    False    True
      [Tags]    negative  ecdsa  secp256r1
 
-Valid COMPOSITE-SIG-13-ML-DSA-44-ECDSA-SECP256R1 Request
-     ...    composite-sig-13-ml-dsa-44-ecdsa-secp256r1    False    False
+Valid COMPOSITE-SIG-ML-DSA-44-ECDSA-SECP256R1 Request
+     ...    composite-sig-ml-dsa-44-ecdsa-secp256r1    False    False
      [Tags]    positive  ecdsa  secp256r1
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-RSA3072-PSS Request
-     ...    composite-sig-13-ml-dsa-65-rsa3072-pss    True    True
+Invalid COMPOSITE-SIG-ML-DSA-65-RSA3072-PSS Request
+     ...    composite-sig-ml-dsa-65-rsa3072-pss    True    True
      [Tags]    negative  rsa  rsa-pss
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-RSA3072-PSS Request
-     ...    composite-sig-13-ml-dsa-65-rsa3072-pss    True    False
+Valid COMPOSITE-SIG-ML-DSA-65-RSA3072-PSS Request
+     ...    composite-sig-ml-dsa-65-rsa3072-pss    True    False
      [Tags]    positive  rsa  rsa-pss
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-RSA3072 Request
-     ...    composite-sig-13-ml-dsa-65-rsa3072    False    True
+Invalid COMPOSITE-SIG-ML-DSA-65-RSA3072 Request
+     ...    composite-sig-ml-dsa-65-rsa3072    False    True
      [Tags]    negative  rsa
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-RSA3072 Request
-     ...    composite-sig-13-ml-dsa-65-rsa3072    False    False
+Valid COMPOSITE-SIG-ML-DSA-65-RSA3072 Request
+     ...    composite-sig-ml-dsa-65-rsa3072    False    False
      [Tags]    positive  rsa
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-RSA4096-PSS Request
-     ...    composite-sig-13-ml-dsa-65-rsa4096-pss    True    True
+Invalid COMPOSITE-SIG-ML-DSA-65-RSA4096-PSS Request
+     ...    composite-sig-ml-dsa-65-rsa4096-pss    True    True
      [Tags]    negative  rsa  rsa-pss
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-RSA4096-PSS Request
-     ...    composite-sig-13-ml-dsa-65-rsa4096-pss    True    False
+Valid COMPOSITE-SIG-ML-DSA-65-RSA4096-PSS Request
+     ...    composite-sig-ml-dsa-65-rsa4096-pss    True    False
      [Tags]    positive  rsa  rsa-pss
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-RSA4096 Request
-     ...    composite-sig-13-ml-dsa-65-rsa4096    False    True
+Invalid COMPOSITE-SIG-ML-DSA-65-RSA4096 Request
+     ...    composite-sig-ml-dsa-65-rsa4096    False    True
      [Tags]    negative  rsa
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-RSA4096 Request
-     ...    composite-sig-13-ml-dsa-65-rsa4096    False    False
+Valid COMPOSITE-SIG-ML-DSA-65-RSA4096 Request
+     ...    composite-sig-ml-dsa-65-rsa4096    False    False
      [Tags]    positive  rsa
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-ECDSA-SECP256R1 Request
-     ...    composite-sig-13-ml-dsa-65-ecdsa-secp256r1    False    True
+Invalid COMPOSITE-SIG-ML-DSA-65-ECDSA-SECP256R1 Request
+     ...    composite-sig-ml-dsa-65-ecdsa-secp256r1    False    True
      [Tags]    negative  ecdsa  secp256r1  completeness
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-ECDSA-SECP256R1 Request
-     ...    composite-sig-13-ml-dsa-65-ecdsa-secp256r1    False    False
+Valid COMPOSITE-SIG-ML-DSA-65-ECDSA-SECP256R1 Request
+     ...    composite-sig-ml-dsa-65-ecdsa-secp256r1    False    False
      [Tags]    positive  ecdsa  secp256r1  completeness
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-ECDSA-SECP384R1 Request
-     ...    composite-sig-13-ml-dsa-65-ecdsa-secp384r1    False    True
+Invalid COMPOSITE-SIG-ML-DSA-65-ECDSA-SECP384R1 Request
+     ...    composite-sig-ml-dsa-65-ecdsa-secp384r1    False    True
      [Tags]    negative  ecdsa  secp384r1
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-ECDSA-SECP384R1 Request
-     ...    composite-sig-13-ml-dsa-65-ecdsa-secp384r1    False    False
+Valid COMPOSITE-SIG-ML-DSA-65-ECDSA-SECP384R1 Request
+     ...    composite-sig-ml-dsa-65-ecdsa-secp384r1    False    False
      [Tags]    positive  ecdsa  secp384r1
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-ECDSA-BRAINPOOLP256R1 Request
-     ...    composite-sig-13-ml-dsa-65-ecdsa-brainpoolP256r1    False    True
+Invalid COMPOSITE-SIG-ML-DSA-65-ECDSA-BRAINPOOLP256R1 Request
+     ...    composite-sig-ml-dsa-65-ecdsa-brainpoolP256r1    False    True
      [Tags]    negative  ecdsa  brainpoolp256r1
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-ECDSA-BRAINPOOLP256R1 Request
-     ...    composite-sig-13-ml-dsa-65-ecdsa-brainpoolP256r1    False    False
+Valid COMPOSITE-SIG-ML-DSA-65-ECDSA-BRAINPOOLP256R1 Request
+     ...    composite-sig-ml-dsa-65-ecdsa-brainpoolP256r1    False    False
      [Tags]    positive  ecdsa  brainpoolp256r1
 
-Invalid COMPOSITE-SIG-13-ML-DSA-65-ED25519 Request
-     ...    composite-sig-13-ml-dsa-65-ed25519    False    True
+Invalid COMPOSITE-SIG-ML-DSA-65-ED25519 Request
+     ...    composite-sig-ml-dsa-65-ed25519    False    True
      [Tags]    negative  ed25519  completeness
 
-Valid COMPOSITE-SIG-13-ML-DSA-65-ED25519 Request
-     ...    composite-sig-13-ml-dsa-65-ed25519    False    False
+Valid COMPOSITE-SIG-ML-DSA-65-ED25519 Request
+     ...    composite-sig-ml-dsa-65-ed25519    False    False
      [Tags]    positive  ed25519  completeness
 
-Invalid COMPOSITE-SIG-13-ML-DSA-87-ECDSA-SECP384R1 Request
-     ...    composite-sig-13-ml-dsa-87-ecdsa-secp384r1    False    True
+Invalid COMPOSITE-SIG-ML-DSA-87-ECDSA-SECP384R1 Request
+     ...    composite-sig-ml-dsa-87-ecdsa-secp384r1    False    True
      [Tags]    negative  ecdsa  secp384r1  completeness
 
-Valid COMPOSITE-SIG-13-ML-DSA-87-ECDSA-SECP384R1 Request
-     ...    composite-sig-13-ml-dsa-87-ecdsa-secp384r1    False    False
+Valid COMPOSITE-SIG-ML-DSA-87-ECDSA-SECP384R1 Request
+     ...    composite-sig-ml-dsa-87-ecdsa-secp384r1    False    False
      [Tags]    positive  ecdsa  secp384r1  completeness
 
-Invalid COMPOSITE-SIG-13-ML-DSA-87-ECDSA-BRAINPOOLP384R1 Request
-     ...    composite-sig-13-ml-dsa-87-ecdsa-brainpoolP384r1    False    True
+Invalid COMPOSITE-SIG-ML-DSA-87-ECDSA-BRAINPOOLP384R1 Request
+     ...    composite-sig-ml-dsa-87-ecdsa-brainpoolP384r1    False    True
      [Tags]    negative  ecdsa  brainpoolp384r1
 
-Valid COMPOSITE-SIG-13-ML-DSA-87-ECDSA-BRAINPOOLP384R1 Request
-     ...    composite-sig-13-ml-dsa-87-ecdsa-brainpoolP384r1    False    False
+Valid COMPOSITE-SIG-ML-DSA-87-ECDSA-BRAINPOOLP384R1 Request
+     ...    composite-sig-ml-dsa-87-ecdsa-brainpoolP384r1    False    False
      [Tags]    positive  ecdsa  brainpoolp384r1
 
-Invalid COMPOSITE-SIG-13-ML-DSA-87-ED448 Request
-     ...    composite-sig-13-ml-dsa-87-ed448    False    True
+Invalid COMPOSITE-SIG-ML-DSA-87-ED448 Request
+     ...    composite-sig-ml-dsa-87-ed448    False    True
      [Tags]    negative  ed448
 
-Valid COMPOSITE-SIG-13-ML-DSA-87-ED448 Request
-     ...    composite-sig-13-ml-dsa-87-ed448    False    False
+Valid COMPOSITE-SIG-ML-DSA-87-ED448 Request
+     ...    composite-sig-ml-dsa-87-ed448    False    False
      [Tags]    positive  ed448
 
-Invalid COMPOSITE-SIG-13-ML-DSA-87-RSA3072-PSS Request
-     ...    composite-sig-13-ml-dsa-87-rsa3072-pss    True    True
+Invalid COMPOSITE-SIG-ML-DSA-87-RSA3072-PSS Request
+     ...    composite-sig-ml-dsa-87-rsa3072-pss    True    True
      [Tags]    negative  rsa  rsa-pss
 
-Valid COMPOSITE-SIG-13-ML-DSA-87-RSA3072-PSS Request
-     ...    composite-sig-13-ml-dsa-87-rsa3072-pss    True    False
+Valid COMPOSITE-SIG-ML-DSA-87-RSA3072-PSS Request
+     ...    composite-sig-ml-dsa-87-rsa3072-pss    True    False
      [Tags]    positive  rsa  rsa-pss
 
-Invalid COMPOSITE-SIG-13-ML-DSA-87-RSA4096-PSS Request
-     ...    composite-sig-13-ml-dsa-87-rsa4096-pss    True    True
+Invalid COMPOSITE-SIG-ML-DSA-87-RSA4096-PSS Request
+     ...    composite-sig-ml-dsa-87-rsa4096-pss    True    True
      [Tags]    negative  rsa  rsa-pss
 
-Valid COMPOSITE-SIG-13-ML-DSA-87-RSA4096-PSS Request
-     ...    composite-sig-13-ml-dsa-87-rsa4096-pss    True    False
+Valid COMPOSITE-SIG-ML-DSA-87-RSA4096-PSS Request
+     ...    composite-sig-ml-dsa-87-rsa4096-pss    True    False
      [Tags]    positive  rsa  rsa-pss
 
-Invalid COMPOSITE-SIG-13-ML-DSA-87-ECDSA-SECP521R1 Request
-     ...    composite-sig-13-ml-dsa-87-ecdsa-secp521r1    False    True
+Invalid COMPOSITE-SIG-ML-DSA-87-ECDSA-SECP521R1 Request
+     ...    composite-sig-ml-dsa-87-ecdsa-secp521r1    False    True
      [Tags]    negative  ecdsa  secp521r1
 
-Valid COMPOSITE-SIG-13-ML-DSA-87-ECDSA-SECP521R1 Request
-     ...    composite-sig-13-ml-dsa-87-ecdsa-secp521r1    False    False
+Valid COMPOSITE-SIG-ML-DSA-87-ECDSA-SECP521R1 Request
+     ...    composite-sig-ml-dsa-87-ecdsa-secp521r1    False    False
      [Tags]    positive  ecdsa  secp521r1
 
 
 *** Keywords ***
-Exchange Composite Sig Request
-    [Documentation]    Exchange a composite signature request with the CA.
-    [Arguments]    ${request}
-    ${response}=    Exchange Migration PKIMessage    ${request}  ${CA_BASE_URL}   ${COMPOSITE_URL_PREFIX}
-    RETURN    ${response}
-
 Validate BadPOP Or Cert
     [Documentation]    Validate the response for a bad POP or certificate.
     [Arguments]    ${response}   ${bad_pop}   ${alg_name}
@@ -204,5 +199,5 @@ Request With Composite Sig
     ...        use_rsa_pss=${use_rsa_pss}
     ${ir}=   Build Ir From Key    ${comp_key}   cert_request=${cert_request}  popo=${popo}
     ${protected_ir}=   Default Protect PKIMessage    ${ir}
-    ${response}=   Exchange Composite Sig Request  ${protected_ir}
+    ${response}=   Exchange PKIMessage  ${protected_ir}
     Validate BadPOP Or Cert  ${response}   ${bad_pop}   ${alg_name}

@@ -1,4 +1,4 @@
-#!/bin/python3
+#!/usr/bin/env python3
 
 # SPDX-FileCopyrightText: Copyright 2025 Siemens AG
 #
@@ -16,9 +16,12 @@ when necessary (e.g., run all tests with a custom configuration).
 import argparse
 import logging
 import os
+import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
+from typing import Optional
 from urllib.parse import urlparse
 
 log = logging.getLogger("cmptest")
@@ -71,6 +74,75 @@ def run_robot_command(command, verbose=False):
         return 1
 
 
+def start_mock_ca(
+    port: int, verbose: bool, allow_same_key: bool = False
+) -> Optional[subprocess.CompletedProcess[bytes]]:
+    """Start the Mock CA server with the provided port.
+
+    :param port: The port to use for the Mock CA server.
+    :param verbose: Whether to display additional information.
+    :param allow_same_key: Whether to allow re-issuing a certificate with the same public key.
+    :return: The subprocess object if successful, None otherwise.
+    """
+    command = [
+        sys.executable,
+        "mock_ca/ca_handler.py",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        str(port),
+    ]
+    if allow_same_key:
+        command.append("--allow-same-key")
+    if verbose:
+        log.info("Starting Mock CA: %s", " ".join(command))
+    try:
+        return subprocess.run(command, check=False)
+
+    except KeyboardInterrupt:
+        return None
+
+    except OSError as e:
+        log.error("Error starting Mock CA: %s", e)
+        return None
+
+
+def wait_for_mock_ca(port: int) -> bool:
+    """Wait until the Mock CA answers on the port and is ready to handle our requests."""
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            return True
+        except OSError:
+            time.sleep(1)
+    return False
+
+
+def run_selftest(port: int= 5000 ) -> int:
+    """Start the Mock CA and run the tests against it + capture report."""
+    reports = Path("reports")
+    reports.mkdir(exist_ok=True)
+    command = [
+        sys.executable, "-m", "robot", "--pythonpath=./", f"--outputdir={reports / 'mock-ca'}",
+        "--exclude", "verbose-tests", "--variable", "environment:mock_ca", "tests_mock_ca",
+    ]
+    ca_command = [
+        sys.executable, "mock_ca/ca_handler.py", "--host", "127.0.0.1", "--port", str(port),
+    ]
+    log.info("Starting Mock CA for the self-test: %s", " ".join(ca_command))
+    with open(reports / "mock-ca.log", "wb") as ca_log, subprocess.Popen(
+        ca_command, stdout=ca_log, stderr=ca_log
+    ) as mock_ca:
+        try:
+            if not wait_for_mock_ca(port=port):
+                log.error("The Mock CA did not answer within 30s, see %s", reports / "mock-ca.log")
+                return 1
+            return subprocess.run(command, check=False).returncode
+        finally:
+            mock_ca.terminate()
+
+
 class CustomConfigAction(argparse.Action):
     """
     Custom argparse action to handle the --customconfig argument.
@@ -92,7 +164,7 @@ def prepare_parser():
 
 1. Default behavior (no additional arguments):
    docker run --rm -it ghcr.io/siemens/cmp-test
-   Executes: robot --pythonpath=./ --outputdir=/report --include smoke scripts/smoke.robot tests/
+   Executes: robot --pythonpath=./ --outputdir=/report --include smoke tests/smoke.robot tests/
    Does not require any configuration, runs the smoke test and any other test with the `smoke` tag.
 
 2. Passing a minimal URL:
@@ -104,7 +176,16 @@ def prepare_parser():
    docker run --rm -it ghcr.io/siemens/cmp-test -v ./reports:/report -v ./config:/config image --customconfig
    Runs all tests with the custom configuration given in a directory mounted to config/, will save reports to /reports.
 
-4. Passing arbitrary arguments to robot (note the `--`):
+4. Running Mock CA from a locally built container:
+   docker build -t cmp-test -f data/dockerfiles/Dockerfile.tests .
+   docker run --rm -it -p 5000:5000 cmp-test --mockca 5000
+   Runs: python mock_ca/ca_handler.py --host 0.0.0.0 --port 5000
+
+5. Running Mock CA from the remote container image:
+   docker run --rm -it -p 5000:5000 ghcr.io/siemens/cmp-test --mockca 5000
+   Runs: python mock_ca/ca_handler.py --host 0.0.0.0 --port 5000
+
+6. Passing arbitrary arguments to robot (note the `--`):
    docker run --rm -it ghcr.io/siemens/cmp-test --minimal http://example.com -- --dryrun
    Runs: robot --pythonpath=./ --outputdir=/report --include minimal --variable SERVER_URL:http://example.com tests/ \
     --dryrun
@@ -123,12 +204,30 @@ def prepare_parser():
         metavar="DIR",
         action=CustomConfigAction,
     )
+    group.add_argument(
+        "--mockca",
+        type=int,
+        metavar="PORT",
+        help="Start the Mock CA server on the given port",
+    )
+    group.add_argument(
+        "--selftest",
+        action="store_true",
+        help="Run the tests against a Mock CA started by this script",
+    )
     parser.add_argument("--tags", help="Run only tests with the given tags", type=str, nargs="+", default=[])
     parser.add_argument(
         "--ephemeral",
         help="Discard the detailed report generated by the test suite, the results printed on the screen are enough",
         action="store_true",
         default=False,
+    )
+    parser.add_argument(
+        "--allow-the-same-key",
+        help="Allow the Mock CA to re-issue a certificate with the same public key (for testing purposes)",
+        action="store_true",
+        default=False,
+        dest="allow_the_same_key",
     )
     parser.add_argument(
         "--verbose", help="Display additional debugging information", action="store_true", default=False
@@ -181,6 +280,15 @@ def main():
     if args.verbose:
         log.debug(args)
 
+    if args.mockca is not None:
+        result = start_mock_ca(args.mockca, args.verbose, args.allow_the_same_key)
+        if result is None:
+            sys.exit(1)
+        return
+
+    if args.selftest:
+        sys.exit(run_selftest())
+
     verify_report_directory(args.ephemeral, args.smoke, args.verbose)
 
     if args.robot_args:
@@ -192,8 +300,8 @@ def main():
         additional_args = ""
 
     if args.smoke:
-        # Run the smoke test in scripts/smoke.robot, as well as any other test with the `smoke` tag
-        command = "robot --pythonpath=./ --outputdir=/report --include smoke scripts/smoke.robot"
+        # Run the smoke test in tests/smoke.robot, as well as any other test with the `smoke` tag
+        command = "robot --pythonpath=./ --outputdir=/report --include smoke tests/smoke.robot"
     elif args.minimal:
         # A minimal batch of tests that only need to know the server's address and nothing else, it is the easiest
         # way to get a taste of what the test suite can do while still doing some actual work with a real server.

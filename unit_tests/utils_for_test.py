@@ -6,6 +6,7 @@
 
 import base64
 import contextlib
+import importlib.util
 import io
 import os
 import os.path
@@ -26,8 +27,7 @@ from pyasn1.type.tag import Tag, tagClassContext, tagFormatSimple
 from pyasn1_alt_modules import rfc2459, rfc5280, rfc5652, rfc6402, rfc8018, rfc9480, rfc9481, rfc9629
 from robot.api.deco import not_keyword
 
-from pq_logic.hybrid_sig.sun_lamps_hybrid_scheme_00 import prepare_sun_hybrid_csr_attributes
-from pq_logic.keys.composite_sig import CompositeSigPrivateKey
+from pq_logic.keys.pq_stateful_sig_factory import PQStatefulSigFactory
 from pq_logic.tmp_oids import FRODOKEM_NAME_2_OID
 from resources import certutils, cmputils, utils
 from resources.asn1_structures import PKIMessageTMP
@@ -35,7 +35,7 @@ from resources.asn1dump import ASN1Styler, dump_asn1_schema
 from resources.asn1utils import try_decode_pyasn1, encode_to_der
 from resources.certbuildutils import build_certificate, build_csr, prepare_extensions, \
     prepare_basic_constraints_extension, prepare_ski_extension, prepare_authority_key_identifier_extension, \
-    prepare_key_usage_extension, sign_csr
+    prepare_key_usage_extension
 from resources.certutils import parse_certificate, build_cert_chain_from_dir, \
     load_public_key_from_cert, write_cert_chain_to_file
 from resources.cmputils import parse_csr
@@ -49,7 +49,6 @@ from resources.exceptions import BadAsn1Data, MismatchingKey
 from resources.keyutils import generate_key, load_private_key_from_file, save_key
 from resources.oid_mapping import may_return_oid_to_name
 from resources.prepare_alg_ids import prepare_pbkdf2_alg_id
-from resources.protectionutils import sign_data_with_alg_id
 from resources.typingutils import PrivateKey, SignKey
 from resources.utils import (
     get_openssl_name_notation,
@@ -57,6 +56,11 @@ from resources.utils import (
     load_certificate_chain,
     write_cmp_certificate_to_pem,
 )
+
+if importlib.util.find_spec("oqs") is not None:
+    import oqs  # pylint: disable=import-error
+else:
+    oqs = None  # pylint: disable=invalid-name
 
 
 def build_pkimessage(body_type="p10cr", **params):
@@ -244,7 +248,13 @@ def _gen_new_certs() -> None:
     _build_kga_cert_signed_by_root()
     # needs to be valid during OpenSSL verification.
     _generate_crl()
+    _generate_mock_ca_certs()
     _generate_other_trusted_pki_certs()
+    _generate_other_trusted_ca_and_device_certs()
+    utils.write_cmp_certificate_to_pem(cert_chain[0], "data/mock_ca/trustanchors/root_cert_ed25519.pem")
+    utils.write_cmp_certificate_to_pem(cert_chain[0], "data/trustanchors/root_cert_ed25519.pem")
+    if os.path.exists("data/cert_logs/CN=Root CA.pem"):
+        utils.write_cmp_certificate_to_pem(cert_chain[0], "data/cert_logs/CN=Root CA.pem")
 
 
 def _generate_crl() -> None:
@@ -941,36 +951,6 @@ def _save_composite_kem():
 
     write_cmp_certificate_to_pem(cert, "data/unittest/hybrid_cert_composite_kem_ml_kem_1024_x448.pem")
 
-    key = generate_key(algorithm="composite-kem", pq_name="frodokem-976-aes", trad_name="rsa", length="2048")
-    save_key(key, "data/keys/private-key-composite-kem-frodokem-976-aes-rsa2048-seed.pem", save_type="seed")
-    cert, _ = build_certificate(
-        private_key=key,
-        ca_key=mldsa_key,
-        ca_cert=ml_dsa_cert,
-        common_name="CN=Hybrid CompositeKEM FrodoKEM-976-AES RSA2048",
-    )
-    write_cmp_certificate_to_pem(cert, "data/unittest/hybrid_cert_composite_kem_frodokem_976_aes_rsa2048.pem")
-
-    key = generate_key(algorithm="composite-kem", pq_name="frodokem-976-aes", trad_name="x25519")
-    save_key(key, "data/keys/private-key-composite-kem-frodokem-976-aes-x25519-seed.pem", save_type="seed")
-    cert, _ = build_certificate(
-        private_key=key,
-        ca_key=mldsa_key,
-        ca_cert=ml_dsa_cert,
-        common_name="CN=Hybrid CompositeKEM FrodoKEM-976-AES x25519",
-    )
-    write_cmp_certificate_to_pem(cert, "data/unittest/hybrid_cert_composite_kem_frodokem_976_aes_x25519.pem")
-
-    key = generate_key(algorithm="composite-kem", pq_name="frodokem-976-shake", trad_name="x25519")
-    save_key(key, "data/keys/private-key-composite-kem-frodokem-976-shake-x25519-seed.pem", save_type="seed")
-    cert, _ = build_certificate(
-        private_key=key,
-        ca_key=mldsa_key,
-        ca_cert=ml_dsa_cert,
-        common_name="CN=Hybrid CompositeKEM FrodoKEM-976-SHAKE x25519",
-    )
-    write_cmp_certificate_to_pem(cert, "data/unittest/hybrid_cert_composite_kem_frodokem_976_shake_x25519.pem")
-
     print("Finished generating composite keys and certificates.")
 
     # Chempat
@@ -1332,58 +1312,6 @@ def load_ca_cert_and_key() -> Tuple[rfc9480.CMPCertificate, Ed25519PrivateKey]:
     return root_cert, root_key
 
 
-def build_sun_hybrid_composite_csr(
-    signing_key: Optional[CompositeSigPrivateKey] = None,
-    common_name: str = "CN=Hans Mustermann",
-    pub_key_hash_alg: Optional[str] = None,
-    pub_key_location: Optional[str] = None,
-    sig_hash_alg: Optional[str] = None,
-    sig_value_location: Optional[str] = None,
-    use_rsa_pss: bool = True,
-) -> rfc6402.CertificationRequest:
-    """Create a CSR with composite signatures, supporting two public keys and multiple CSR attributes.
-
-    :param signing_key: CompositeSigCMSPrivateKey, which holds both traditional and post-quantum keys.
-    :param common_name: The subject common name for the CSR.
-    :param pub_key_hash_alg: Hash algorithm for the alternative public key.
-    :param pub_key_location: URI for the alternative public key.
-    :param sig_hash_alg: Hash algorithm for the alternative signature.
-    :param sig_value_location: URI for the alternative signature.
-    :param use_rsa_pss: Whether to use RSA-PSS for traditional keys.
-    :return: CertificationRequest object with composite signature.
-    """
-    csr = build_csr(signing_key, common_name=common_name,
-                    exclude_signature=True, use_rsa_pss=use_rsa_pss)
-    sig_alg_id = rfc5280.AlgorithmIdentifier()
-
-    domain_oid = signing_key.get_oid(
-        use_pss=use_rsa_pss,
-    )
-
-    # Step 4 and 5
-    # Currently is always the PQ-Key the firsts key to
-    # it is assumed to be the first key, and the alternative key is the traditional key.
-    attributes = prepare_sun_hybrid_csr_attributes(
-        pub_key_hash_alg=pub_key_hash_alg,
-        sig_value_location=sig_value_location,
-        pub_key_location=pub_key_location,
-        sig_hash_alg=sig_hash_alg,
-    )
-
-    sig_alg_id["algorithm"] = domain_oid
-
-    csr["certificationRequestInfo"]["attributes"].extend(attributes)
-
-    csr = sign_csr(
-        csr=csr,
-        signing_key=signing_key,
-        sig_alg_id=sig_alg_id,
-        use_rsa_pss=use_rsa_pss,
-    )
-    csr, _ = decoder.decode(encoder.encode(csr), rfc6402.CertificationRequest())
-    return csr
-
-
 def save_csr(
     csr: rfc6402.CertificationRequest, path: str, save_as_pem: bool = False, add_pretty_print: bool = False
 ) -> None:
@@ -1624,7 +1552,7 @@ def _generate_mock_ca_certs():
         agree_key=x448_key,
         common_name="CN=CA Encr Cert X448",
     )
-    write_cmp_certificate_to_pem(ca_encr_cert, "data/unittest/ca_encr_cert_x448.pem")
+    write_cmp_certificate_to_pem(x448_cert, "data/unittest/ca_encr_cert_x448.pem")
     print("Updated X448 CA Encr Cert")
 
     _generate_mock_ca_kem_certs()
@@ -1749,7 +1677,7 @@ def _neither_val_is_set(val1: univ.Sequence, val2: univ.Sequence, field_name: st
     return 1, "Both values are set"
 
 
-def verbose_pyasn1_compare(obj1: univ.Sequence, obj2: univ.Sequence, exclude_fields: List[str] = None) -> Tuple[list, list]:
+def verbose_pyasn1_compare(obj1: univ.Sequence, obj2: univ.Sequence, exclude_fields: Optional[List[str]] = None) -> Tuple[list, list]:
     """Compare two pyasn1 objects and print their differences.
 
     :param obj1: The first object to compare.
@@ -1799,6 +1727,9 @@ def generate_all_xmss_xmssmt_keys() -> None:
     dir_path = "data/keys/xmss_xmssmt_keys"
     os.makedirs(dir_path, exist_ok=True)
 
+    if oqs is None:
+        raise ImportError("The 'oqs' library is not installed. Please install it to generate XMSS/XMSSMT keys.")
+
     for alg_name in oqs.get_enabled_stateful_sig_mechanisms():
         alg_name = alg_name.lower()
         if alg_name.startswith("xmss-") or alg_name.startswith("xmssmt-"):
@@ -1813,6 +1744,21 @@ def generate_all_xmss_xmssmt_keys() -> None:
             key = generate_key(alg_name)
             save_key(key, path)
 
+def generate_all_hss_keys() -> None:
+    """Generate all HSS keys.
+
+    Generates enabled keys for HSS algorithms and saves them to the specified directory.
+    The keys are saved in PEM format with filenames based on the algorithm name and the level as _l<num>.
+    """
+    dir_path = "data/keys/hss_keys"
+    os.makedirs(dir_path, exist_ok=True)
+    for alg_name in PQStatefulSigFactory.get_algorithms_by_family()["hss"]:
+        print(f"Testing algorithm: {alg_name}")
+
+
+
+
+
 def get_all_xmss_xmssmt_keys() -> dict[str, str]:
     """Get all XMSS and XMSSMT keys.
 
@@ -1822,7 +1768,10 @@ def get_all_xmss_xmssmt_keys() -> dict[str, str]:
     keys = {}
     # here importing, if not enabled, it will raise an ImportError,
     # but the file does not exist, so it is safe to import here.
-    import oqs
+
+    if oqs is None:
+        raise ImportError("The 'oqs' library is not installed. Please install it to load XMSS/XMSSMT keys.")
+
     for alg_name in oqs.get_enabled_stateful_sig_mechanisms():
         alg_name = alg_name.lower()
         if alg_name.startswith("xmss-") or alg_name.startswith("xmssmt-"):
@@ -1834,6 +1783,32 @@ def get_all_xmss_xmssmt_keys() -> dict[str, str]:
                 raise FileNotFoundError(f"Key file for {alg_name} not found at {path}")
 
     return keys
+
+
+def wait_for_port(host: str, port: int, timeout: float = 30.0) -> None:
+    """Wait until a TCP port is accepting connections, or raise after a timeout.
+
+    Used to wait for a mock CA subprocess to actually start listening, instead of a fixed
+    `time.sleep(...)`. A fixed sleep can be too short under heavy CPU load (e.g. when many
+    tests run in parallel), where the subprocess is alive but hasn't finished starting yet.
+
+    :param host: The host to connect to.
+    :param port: The port to connect to.
+    :param timeout: Maximum time in seconds to wait for the port to open.
+    :raises TimeoutError: If the port does not open within the given timeout.
+    """
+    import socket
+    import time
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection((host, port), timeout=1):
+                return
+        except OSError:
+            time.sleep(0.2)
+
+    raise TimeoutError(f"Port {port} on {host} did not open within {timeout} seconds.")
 
 
 def dump_asn1_schema_to_string(obj, **kwargs) -> str:

@@ -14,77 +14,96 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Stage 1: fast and basic checks, we run them in parallel to provide more feedback to the contributor at once,
-  # instead of running them sequentially and giving feedback one piece at a time, requiring more iterations.
+  # Generate a docker image URL where all the characters are lower-case, for situations where an external contributor
+  # has a username that begins with a capital letter. This is a limitation of GHCR, which only allows lower-case
+  # characters. Subsequent jobs use this URL.
+  prepare_env:
+    runs-on: ubuntu-24.04
+    outputs:
+      image_url: ${{ steps.setenv.outputs.image_url }}
+    steps:
+      - name: Set lowercase image name
+        id: setenv
+        run: |
+          OWNER_LC=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image_url=ghcr.io/${OWNER_LC}/cmp-test-dev:latest" >> $GITHUB_OUTPUT
+
+# Stage 1: fast and basic checks, we run them in parallel to provide more feedback to the contributor at once,
+# instead of running them sequentially and giving feedback one piece at a time, requiring more iterations.
   ruff_lint:
-    runs-on: ubuntu-22.04
+    needs: prepare_env
+    runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
+      image: ${{ needs.prepare_env.outputs.image_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v6
       - name: Code style
         run: ruff check
 
   license_check:
-    runs-on: ubuntu-22.04
+    needs: prepare_env
+    runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
+      image: ${{ needs.prepare_env.outputs.image_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: License check
         run: reuse lint
 
   rf_style_check:
-    runs-on: ubuntu-22.04
+    needs: prepare_env
+    runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
+      image: ${{ needs.prepare_env.outputs.image_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: RobotFramework style check
-        run: robocop check --ignore VAR04
-    # We haven't settled on a style for RobotFramework yet, enforce check when consensus is reached
-    continue-on-error: true
+        run: robocop check
 
   spelling_check:
-    runs-on: ubuntu-22.04
+    needs: prepare_env
+    runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
+      image: ${{ needs.prepare_env.outputs.image_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Spelling checker
         run: codespell . --check-filenames --skip *.html,*.pem,*.xml,*venv*,*fips/*.py,*/announcement.py,./data/rfc_test_vectors/*
 
   dependency_check:
     # See if newer versions of our Python dependencies are available. This does
     # not enforce anything, and only has an informational character.
-    runs-on: ubuntu-22.04
+    needs: prepare_env
+    runs-on: ubuntu-24.04
     continue-on-error: true
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
+      image: ${{ needs.prepare_env.outputs.image_url }}
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
       - name: Check for outdated dependencies
         run: |
           echo "Checking for outdated packages..."
-          OUTDATED=$(pip list --outdated --format=columns)
-          if [ -z "$OUTDATED" ]; then
-            echo "All packages are up to date!"
-            exit 0
-          else
+          OUTDATED=$(uv tree --outdated --depth 1)
+          if echo "$OUTDATED" | grep -q 'latest:'; then
             echo "Outdated packages detected, think about it:"
             echo "$OUTDATED"
             exit 1
+          else
+            echo "All packages are up to date!"
+            exit 0
           fi
 
   version_check:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Ensure version is referenced in CHANGELOG.md
         run: |
@@ -98,50 +117,68 @@ jobs:
   # Stage 2: these checks are more expensive and do more with the code, e.g., attempt to import dependencies,
   # execute some logic, etc.
   pylint:
-    needs: [ruff_lint, license_check, rf_style_check, spelling_check]
-    runs-on: ubuntu-22.04
+    needs: [prepare_env, ruff_lint, license_check, rf_style_check, spelling_check]
+    runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
+      image: ${{ needs.prepare_env.outputs.image_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Pylint check
         run: pylint --fail-under=9.4 resources
 
   unit_test:
-    needs: [ruff_lint, license_check, rf_style_check, spelling_check]
-    runs-on: ubuntu-22.04
+    needs: [prepare_env, ruff_lint, license_check, rf_style_check, spelling_check]
+    runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
+      image: ${{ needs.prepare_env.outputs.image_url }}
       env:
         OQS_INSTALL_PATH: "/root/_oqs"
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Unit tests
-        run:  python3 -m unittest discover -s unit_tests
+        run:  python3 -m pytest unit_tests -n auto
 
   type_check:
-    runs-on: ubuntu-22.04
+    needs: prepare_env
+    runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/${{ github.repository_owner }}/cmp-test-dev:latest
-
+      image: ${{ needs.prepare_env.outputs.image_url }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Pyright check
         run: pyright
-    # not enforced yet, but it is still executed to provide some info
     continue-on-error: true
 
-  prepare_env:
-    runs-on: ubuntu-22.04
-    outputs:
-      image_lc: ${{ steps.setenv.outputs.image_lc }}
+
+# Run tests against the Mock CA, to exercise the RF keywords and catch issues missed by robocop.
+  mock_ca_selftest:
+    needs: prepare_env
+    runs-on: ubuntu-24.04
+    container:
+      image: ${{ needs.prepare_env.outputs.image_url }}
+      env:
+        OQS_INSTALL_PATH: "/root/_oqs"
     steps:
-      - name: Set lowercase image name
-        id: setenv
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # `verbose-tests` are excluded, since they take time, while calling the same keywords with
+      # different parameters; this doesn't provide new information about bugs in the keywords themselves
+      - name: Dry-run the Robot Framework suites
         run: |
-          OWNER_LC=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          IMAGE_LC="ghcr.io/${OWNER_LC}/cmp-test-dev:latest"
-          echo "image_lc=$IMAGE_LC" >> $GITHUB_OUTPUT
+          python3 -m robot --dryrun --exclude verbose-tests --pythonpath=./ \
+            --outputdir=reports/dryrun --variable environment:mock_ca \
+            tests tests_mock_ca tests_pq_and_hybrid
+
+      - name: Run the suite against the Mock CA
+        run: python3 scripts/docker_entrypoint.py --selftest
+
+      - name: Upload the Robot Framework reports and the Mock CA log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-logs
+          path: reports

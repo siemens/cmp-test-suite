@@ -81,7 +81,7 @@ class CertConfState:
     def is_confirmed(self, pki_message: PKIMessageTMP) -> None:
         """Check if the certificates are already confirmed."""
         if not pki_message["header"]["transactionID"].isValue:
-            raise BadRequest("The transaction ID is not set.")
+            raise BadDataFormat("The transaction ID is not set.")
 
         tx_id = pki_message["header"]["transactionID"].asOctets()
 
@@ -242,9 +242,9 @@ class CertConfHandler:
             if not isinstance(config_vars, CertConfConfigVars):
                 config_vars = CertConfConfigVars(**config_vars)
         else:
-            if all(k in kwargs for k in fields(CertConfConfigVars)):
-                config_vars = CertConfConfigVars(**kwargs)
-            elif any(k in kwargs for k in fields(CertConfConfigVars)):
+            if all(k.name in kwargs for k in fields(CertConfConfigVars)):
+                config_vars = CertConfConfigVars(**{k.name: kwargs[k.name] for k in fields(CertConfConfigVars)})
+            elif any(k.name in kwargs for k in fields(CertConfConfigVars)):
                 config_vars = CertConfConfigVars(
                     enforce_same_alg=kwargs.get("enforce_same_alg", True),
                     must_be_protected=kwargs.get("must_be_protected", True),
@@ -351,6 +351,8 @@ class CertConfHandler:
             allow_failure_sender=False,
             time_interval=None,
         )
+        request = self.conf_state.get_request(pki_message)
+        was_p10cr = get_cmp_message_type(request) == "p10cr"
 
         issued_certs = self.conf_state.get_confirmable_certs(pki_message)
 
@@ -361,6 +363,7 @@ class CertConfHandler:
             request=pki_message,
             issued_certs=issued_certs,
             allow_auto_ed=self.config_vars.allow_auto_ed,
+            was_p10cr=was_p10cr,
         )
 
         requests = self.conf_state.get_request(pki_message)

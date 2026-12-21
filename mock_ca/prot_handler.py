@@ -53,6 +53,7 @@ from resources.exceptions import (
     SignerNotTrusted,
     WrongIntegrity,
 )
+from resources.keyutils import get_pq_stateful_sig_index_from_sig
 from resources.oid_mapping import may_return_oid_to_name
 from resources.protectionutils import (
     protect_hybrid_pkimessage,
@@ -318,8 +319,7 @@ class ProtectionHandler:
         """Sign the PKI message with the specified protection method.
 
         :param response: The PKI message to sign.
-        :param secondary_cert: The secondary certificate to add, either the extra Chameleon cert or
-        the Sun-hybrid cert in form 1.
+        :param secondary_cert: The secondary certificate to add, e.g. the extra Chameleon cert.
         :param add_certs: Additional certificates to add to the PKIMessage.
         :param bad_message_check: Whether to invalidate the protection. Defaults to `False`.
         :param bad_alt_message_check: Whether to invalidate the alternative protection. Defaults to `False`.
@@ -361,8 +361,7 @@ class ProtectionHandler:
 
         :param response: The PKI message to protect.
         :param request: The original PKI message.
-        :param secondary_cert: The secondary certificate to add, either the extra Chameleon cert or
-        the Sun-hybrid cert in form 1.
+        :param secondary_cert: The secondary certificate to add, e.g. the extra Chameleon cert.
         :param add_certs: Additional certificates to add to the PKIMessage.
         :param bad_protection_type: Normal uses the same MAC protection algorithm as the request,
             but this Flag will use the different one. ("pbmac1" or "password_based_mac")
@@ -616,7 +615,7 @@ class ProtectionHandler:
             )
 
         signature = pki_message["protection"].asOctets()
-        index = public_key.get_leaf_index(signature)
+        index = get_pq_stateful_sig_index_from_sig(signature, public_key)
 
         if state.contains_used_index(index):
             raise BadMessageCheck(
@@ -689,7 +688,8 @@ class ProtectionHandler:
                         "The PKIMessage does not contain a valid Stateful signature state. "
                         "The Mock CA does only support Stateful certificates which were issued by the Mock CA."
                     )
-                state.add_used_index(public_key.get_leaf_index(signature))
+                index = get_pq_stateful_sig_index_from_sig(signature, public_key)
+                state.add_used_index(index)
 
         except BadSigAlgID as e:
             raise BadMessageCheck(

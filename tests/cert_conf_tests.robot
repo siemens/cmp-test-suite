@@ -9,7 +9,7 @@ Documentation       General tests for CMP Certificate Confirmation (`certConf`) 
 ...                 issued certificates or responses to invalid or duplicate `certConf` requests.
 
 Resource            ../resources/keywords.resource
-Resource            ../config/${environment}.robot
+Resource            ../config/${ENVIRONMENT}.resource
 Library             OperatingSystem
 Library             ../resources/utils.py
 Library             ../resources/asn1utils.py
@@ -82,7 +82,7 @@ CA MUST Reject More Than One CertStatus Inside The certConf
     ${cert}=    Get Cert From PKIMessage    ${response}
     ${cert_hash}=    Calculate Cert Hash    ${cert}   hash_alg=sha256
     ${cert_status}=    Prepare CertStatus    ${cert_hash}    cert=${cert}   hash_alg=sha256
-    VAR    @{My_List}    ${cert_status}    ${cert_status}
+    VAR    @{My_List}=    ${cert_status}    ${cert_status}
     Append To List    ${My_List}    ${cert_status}
     ${cert_conf}=    Build Cert Conf From Resp
     ...    ${response}
@@ -120,6 +120,33 @@ CA MUST Reject Invalid certReqId Inside The certConf
     PKIStatus Must Be    ${response}    rejection
     PKIMessage Body Type Must Be    ${response}    error
     PKIStatusInfo Failinfo Bit Must Be    ${response}    failinfo=badRequest    exclusive=True
+
+CA MUST Reject certConf For P10cr With certReqId Set To Zero
+    [Documentation]    According to RFC 9483 Section 4.1.4 and Errata 8806, certificate confirmation for
+    ...    a p10cr transaction uses certReqId -1. We send a valid p10cr request, then a certConf with
+    ...    certReqId set to 0. The CA MUST reject the confirmation and respond with an error, optionally
+    ...    including the failInfo `badRequest`.
+    [Tags]    p10cr    negative    certReqId
+    ${cm}=  Get Next Common Name
+    ${key}=     Generate Default Key
+    ${p10cr}=    Build P10cr From Key
+    ...    key=${key}
+    ...    common_name=${cm}
+    ...    sender=${SENDER}
+    ...    recipient=${RECIPIENT}
+    ${protected_p10cr}=    Default Protect PKIMessage    ${p10cr}
+    ${response}=   Exchange PKIMessage    ${protected_p10cr}
+    PKIMessage Body Type Must Be    ${response}    cp
+    PKIStatus Must Be    ${response}  accepted
+    ${cert_conf}=    Build Cert Conf From Resp
+    ...    ${response}
+    ...    sender=${SENDER}
+    ...    recipient=${RECIPIENT}
+    ...    cert_req_id=0
+    ${protected_cert_conf}=    Default Protect PKIMessage   ${cert_conf}
+    ${error_resp}=   Exchange PKIMessage    ${protected_cert_conf}
+    PKIMessage Body Type Must Be    ${error_resp}    error
+    PKIStatus Must Be    ${error_resp}    rejection
 
 CA MUST Reject failInfo With Status Accepted Inside The certConf
     [Documentation]    According to RFC 9483 Section 4.1, the certConf message must have a consistent `status`
@@ -382,7 +409,7 @@ CA MUST Reject CertConf with omitted transactionID
     [Documentation]    According to RFC 9483 Section 3.1, the `transactionID` in the certConf message must match the
     ...    `transactionID` from the initial certificate issuance request. We send a certConf message
     ...    without the `transactionID` field. The CA MUST detect this omission and reject the message,
-    ...    optionally including the failInfo `badRequest`.
+    ...    optionally including the failInfo `badDataFormat`, as specified in Section 3.5.
     [Tags]    negative    rfc9483-header   minimal
     ${response}=    Generate Default IR And Exchange For Cert Conf
     ${cert_conf}=    Build Cert Conf From Resp
@@ -397,7 +424,7 @@ CA MUST Reject CertConf with omitted transactionID
     ...    cert=${ISSUED_CERT}
     ${response}=    Exchange PKIMessage    ${protected_cert_conf}
     PKIMessage Body Type Must Be    ${response}    error
-    PKIStatusInfo Failinfo Bit Must Be    ${response}    failinfo=badRequest    exclusive=True
+    PKIStatusInfo Failinfo Bit Must Be    ${response}    failinfo=badDataFormat    exclusive=True
 
 CA MUST Reject CertConf with Different transactionID
     [Documentation]    According to RFC 9483 Section 3.1, the `transactionID` in the certConf message must match the
@@ -527,7 +554,7 @@ CA pkiconf MUST Use the Same Signature Protection
     ${pki_conf}=   Exchange PKIMessage    ${protected_cert_conf}
     PKIMessage Body Type Must Be    ${pki_conf}    pkiconf
     Signature Protection Must Match     ${response}    ${pki_conf}
-    
+
 
 *** Keywords ***
 Generate Default IR And Exchange For Cert Conf

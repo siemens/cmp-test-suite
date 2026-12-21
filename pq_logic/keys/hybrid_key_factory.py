@@ -16,10 +16,7 @@ from pyasn1_alt_modules import rfc5280, rfc5958
 
 from pq_logic.keys.abstract_wrapper_keys import HybridPrivateKey, HybridPublicKey, PQPrivateKey, TradKEMPrivateKey
 from pq_logic.keys.chempat_key import ChempatPrivateKey, ChempatPublicKey
-from pq_logic.keys.composite_kem import (
-    CompositeDHKEMRFC9180PrivateKey,
-    CompositeKEMPrivateKey,
-)
+from pq_logic.keys.composite_kem import CompositeKEMPrivateKey
 from pq_logic.keys.composite_sig import CompositeSigPrivateKey
 from pq_logic.keys.pq_key_factory import PQKeyFactory
 from pq_logic.keys.serialize_utils import prepare_ec_private_key
@@ -93,33 +90,6 @@ ALL_COMPOSITE_KEM07_COMBINATIONS = [
 ]
 ALL_COMPOSITE_KEM07_COMBINATIONS += ALL_COMPOSITE_KEM05_COMBINATIONS
 
-ALL_COMPOSITE_KEM_FRODOKEM_COMBINATIONS = [
-    # Claimed NIST level 3
-    {"pq_name": "frodokem-976-aes", "trad_name": "x25519"},
-    {"pq_name": "frodokem-976-aes", "trad_name": "rsa", "length": "2048"},
-    {"pq_name": "frodokem-976-aes", "trad_name": "rsa", "length": "3072"},
-    {"pq_name": "frodokem-976-aes", "trad_name": "rsa", "length": "4096"},
-    {"pq_name": "frodokem-976-aes", "trad_name": "ecdh", "curve": "secp256r1"},
-    {"pq_name": "frodokem-976-aes", "trad_name": "ecdh", "curve": "secp384r1"},
-    {"pq_name": "frodokem-976-aes", "trad_name": "ecdh", "curve": "brainpoolp256r1"},
-    {"pq_name": "frodokem-976-shake", "trad_name": "x25519"},
-    {"pq_name": "frodokem-976-shake", "trad_name": "rsa", "length": "2048"},
-    {"pq_name": "frodokem-976-shake", "trad_name": "rsa", "length": "3072"},
-    {"pq_name": "frodokem-976-shake", "trad_name": "rsa", "length": "4096"},
-    {"pq_name": "frodokem-976-shake", "trad_name": "ecdh", "curve": "secp256r1"},
-    {"pq_name": "frodokem-976-shake", "trad_name": "ecdh", "curve": "secp384r1"},
-    {"pq_name": "frodokem-976-shake", "trad_name": "ecdh", "curve": "brainpoolp256r1"},
-    # Claimed NIST level 5
-    {"pq_name": "frodokem-1344-aes", "trad_name": "ecdh", "curve": "secp384r1"},
-    {"pq_name": "frodokem-1344-aes", "trad_name": "ecdh", "curve": "brainpoolp384r1"},
-    {"pq_name": "frodokem-1344-aes", "trad_name": "x448"},
-    {"pq_name": "frodokem-1344-shake", "trad_name": "ecdh", "curve": "secp384r1"},
-    {"pq_name": "frodokem-1344-shake", "trad_name": "ecdh", "curve": "brainpoolp384r1"},
-    {"pq_name": "frodokem-1344-shake", "trad_name": "x448"},
-]
-
-ALL_COMPOSITE_KEM07_COMBINATIONS += ALL_COMPOSITE_KEM_FRODOKEM_COMBINATIONS
-
 
 def _get_trad_key_from_pq_key(
     trad_key, allowed_key: List[str], comb_name: str
@@ -164,7 +134,7 @@ def get_valid_hybrid_combination(
     """Return the first valid matching combination based on provided criteria.
 
     :param combinations: A list of dictionaries representing valid combinations.
-    :param algorithm:    The hybrid algorithm name (e.g., 'composite-sig-13', 'composite-kem', etc.).
+    :param algorithm:    The hybrid algorithm name (e.g., 'composite-sig', 'composite-kem', etc.).
     :param pq_name:      The post-quantum algorithm name.
     :param trad_name:    The traditional algorithm name.
     :param length:       The length of the traditional key. If `None`, the first length is chosen.
@@ -207,11 +177,7 @@ def _parse_private_keys(hybrid_type: str, pq_key, trad_key) -> HybridPrivateKey:
     hybrid_type = hybrid_type.replace("composite-", "")
     key_class_mappings = {
         "kem": CompositeKEMPrivateKey,  # always the latest version
-        "kem-07": CompositeKEMPrivateKey,
-        "kem07": CompositeKEMPrivateKey,
-        "dhkem": CompositeDHKEMRFC9180PrivateKey,  # always the latest version
         "sig": CompositeSigPrivateKey,  # always the latest version
-        "sig-13": CompositeSigPrivateKey,
     }
     key_class = key_class_mappings[hybrid_type]
     return key_class(pq_key, trad_key)
@@ -221,25 +187,16 @@ class HybridKeyFactory:
     """Factory for creating hybrid keys based on traditional and post-quantum (PQ) key types."""
 
     hybrid_mappings = {
-        "sig-13": ALL_COMPOSITE_SIG_COMBINATIONS,
         "sig": ALL_COMPOSITE_SIG_COMBINATIONS,
-        "kem-05": ALL_COMPOSITE_KEM05_COMBINATIONS,
         "kem": ALL_COMPOSITE_KEM07_COMBINATIONS,
-        "kem-07": ALL_COMPOSITE_KEM07_COMBINATIONS,
-        "kem07": ALL_COMPOSITE_KEM07_COMBINATIONS,
         "chempat": ALL_CHEMPAT_COMBINATIONS,
-        "dhkem": ALL_COMPOSITE_KEM07_COMBINATIONS,
         "xwing": [],
     }
 
     default_comb = {
         "sig": {"pq_name": "ml-dsa-44", "trad_name": "rsa", "length": "2048"},
-        "sig-13": {"pq_name": "ml-dsa-44", "trad_name": "rsa", "length": "2048"},
         "kem": {"pq_name": "ml-kem-768", "trad_name": "x25519"},
-        "kem07": {"pq_name": "ml-kem-768", "trad_name": "x25519"},
-        "kem-07": {"pq_name": "ml-kem-768", "trad_name": "x25519"},
         "chempat": {"pq_name": "ml-kem-768", "trad_name": "x25519"},
-        "dhkem": {"pq_name": "ml-kem-768", "trad_name": "x25519"},
     }
 
     @staticmethod
@@ -303,7 +260,6 @@ class HybridKeyFactory:
                 "chempat": ["ecdh", "x25519", "x448"],
                 "composite-kem": ["rsa", "ecdh", "x25519", "x448"],
                 "composite-sig": ["rsa", "ecdsa", "ed25519", "ed448"],
-                "composite-sig-13": ["rsa", "ecdsa", "ed25519", "ed448"],
                 "xwing": ["x25519"],
             }.get(algo, [])
 
@@ -345,11 +301,7 @@ class HybridKeyFactory:
         return [
             "xwing",
             "composite-sig",
-            "composite-sig-13",
-            "composite-dhkem",
             "composite-kem",
-            "composite-kem-07",
-            "composite-kem07",
             "chempat",
         ]
 
@@ -369,7 +321,7 @@ class HybridKeyFactory:
 
         valid_combinations = HybridKeyFactory.hybrid_mappings[hybrid_type]
 
-        if hybrid_type in ["dhkem", "kem"] and pq_name in ["frodokem-aes-640", "frodokem-shake-640"]:
+        if hybrid_type == "kem" and pq_name in ["frodokem-aes-640", "frodokem-shake-640"]:
             raise InvalidKeyCombination("FrodoKEM-640 is not supported (the claimed NIST level is only `1`).")
 
         params = get_valid_hybrid_combination(
