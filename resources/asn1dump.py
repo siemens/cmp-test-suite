@@ -228,13 +228,14 @@ def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
 
     # Get the base type
     type_name = obj.__class__.__name__
+    # Choice must be checked before Set, because pyasn1's Choice is a subclass of Set
     base_type = "Prim"
-    if isinstance(obj, univ.Sequence):
+    if isinstance(obj, univ.Choice):
+        base_type = "Choice"
+    elif isinstance(obj, univ.Sequence):
         base_type = "Seq"
     elif isinstance(obj, univ.Set):
         base_type = "Set"
-    elif isinstance(obj, univ.Choice):
-        base_type = "Choice"
     elif isinstance(obj, univ.SequenceOf):
         base_type = "SeqOf"
     elif isinstance(obj, univ.SetOf):

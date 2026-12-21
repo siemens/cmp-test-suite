@@ -6,9 +6,18 @@ import unittest
 import unittest.mock as mock
 from io import StringIO
 
+from pyasn1_alt_modules import rfc5280
+
 from resources import asn1dump
 from resources.cmputils import parse_pkimessage
 from resources.utils import load_and_decode_pem_file
+
+
+def dump_to_string(obj, **kwargs):
+    """Return what dump_asn1_schema prints, without colors"""
+    with mock.patch('sys.stdout', new=StringIO()) as out:
+        asn1dump.dump_asn1_schema(obj, styler=asn1dump.ASN1Styler(use_color=False), **kwargs)
+    return out.getvalue()
 
 
 class TestASN1Dump(unittest.TestCase):
@@ -23,6 +32,14 @@ class TestASN1Dump(unittest.TestCase):
         # the output of unittest clean.
         with mock.patch('sys.stdout', new=StringIO()):
             asn1dump.dump_asn1_schema(self.asn1_object)
+
+    def test_dump_choice(self):
+        """
+        GIVEN a CHOICE schema
+        WHEN we dump it
+        THEN it is labelled as a Choice, not as a Set (pyasn1's Choice is a subclass of Set)
+        """
+        self.assertIn("root (Time/Choice)", dump_to_string(rfc5280.Time()))
 
 
 if __name__ == "__main__":
