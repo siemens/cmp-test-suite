@@ -48,7 +48,7 @@ The implementation is tied to pyasn1's internals and may break if pyasn1 undergo
 
 import sys
 
-from pyasn1.type import constraint, namedtype, tag, univ
+from pyasn1.type import base, constraint, namedtype, tag, univ
 
 
 class ASN1Styler:
@@ -169,12 +169,12 @@ def parse_constraints(c_obj, is_coll=False):
     return ""
 
 
-def get_metadata(obj, verbosity, s: ASN1Styler):
+def get_metadata(obj, verbosity, s: ASN1Styler, is_defaulted=False):
     """Retrieve metadata of pyasn1 objects
 
     There are 3 verbosity levels
     1 - no metadata shown
-    2 - get named values
+    2 - get named values; for a DEFAULT field, `obj` holds the default value, which is marked with *
     3 - as above + include information about constraints
     """
     meta = []
@@ -185,9 +185,31 @@ def get_metadata(obj, verbosity, s: ASN1Styler):
         if t_info:
             meta.append(s.tag(t_info))
 
-        if hasattr(obj, 'namedValues') and obj.namedValues:
-            nv = [f"{v}({n})" for v, n in obj.namedValues.items()]
-            meta.append(s.label(f"{', '.join(nv[:5])}{'…' if len(nv) > 5 else ''}"))
+        named = list(obj.namedValues.items()) if getattr(obj, 'namedValues', None) else []
+        nv = [f"{v}({n})" for v, n in named]
+        marked = []
+        if is_defaulted:
+            value = obj.prettyPrint() if isinstance(obj, base.SimpleAsn1Type) else ""
+            if isinstance(obj, univ.BitString):
+                # Named values of a BIT STRING are bit positions, mark each bit that is set in the default
+                bits = obj.asBinary()
+                marked = [i for i, (_, n) in enumerate(named) if n < len(bits) and bits[n] == '1']
+            else:
+                marked = [i for i, (v, _) in enumerate(named) if v == value]
+            if not marked:
+                # Not among the named values (or an empty BIT STRING). A constructed default has no compact
+                # representation, so only the * is shown.
+                nv.append(value)
+                marked = [len(nv) - 1]
+            for i in marked:
+                nv[i] += "*"
+
+        if nv:
+            text = f"{', '.join(nv[:5])}{'…' if len(nv) > 5 else ''}"
+            hidden = [nv[i] for i in marked if i >= 5]
+            if hidden:
+                text += f", {', '.join(hidden)}"  # never hide the default
+            meta.append(s.label(text))
 
     if verbosity >= 3 and hasattr(obj, 'subtypeSpec') and obj.subtypeSpec:
         c_text = parse_constraints(obj.subtypeSpec, is_coll)
@@ -221,11 +243,13 @@ def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
     # Determine if the object is optional and whether it has a default value. Perhaps this can be accomplished in a
     # better way, but so far this is done by getting the parent of "this" and extracting "this" through the parent.
     is_optional = False
+    is_defaulted = False
     if parent is not None:
         ct = getattr(parent, 'componentType', None)
         if ct is not None and isinstance(ct, namedtype.NamedTypes):
             nt = ct[ct.getPositionByName(name)]
             is_optional = nt.isOptional or nt.isDefaulted
+            is_defaulted = nt.isDefaulted
 
     # Get the base type
     type_name = obj.__class__.__name__
@@ -253,7 +277,7 @@ def dump_asn1_schema(obj, indent="", name="root", depth=0, max_depth=3,
 
     # Sometimes there can be many named values and constraints that apply to a type. We try to squeeze everything in
     # a single line (if it fits under max_line_len), otherwise take multiple lines.
-    meta_items = get_metadata(obj, verbosity, s)
+    meta_items = get_metadata(obj, verbosity, s, is_defaulted)
     v_sep = f"  {s.v_line()}  "
 
     if meta_items and len(line + " ".join(meta_items)) < max_line_len:

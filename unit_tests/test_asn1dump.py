@@ -6,6 +6,7 @@ import unittest
 import unittest.mock as mock
 from io import StringIO
 
+from pyasn1.type import namedtype, namedval, univ
 from pyasn1_alt_modules import rfc5280
 
 from resources import asn1dump
@@ -18,6 +19,32 @@ def dump_to_string(obj, **kwargs):
     with mock.patch('sys.stdout', new=StringIO()) as out:
         asn1dump.dump_asn1_schema(obj, styler=asn1dump.ASN1Styler(use_color=False), **kwargs)
     return out.getvalue()
+
+
+class Level(univ.Integer):
+    """More named values than the dump shows, the default being one of the hidden ones"""
+    namedValues = namedval.NamedValues(('a', 0), ('b', 1), ('c', 2), ('d', 3), ('e', 4), ('f', 5), ('g', 6))
+
+
+class Flags(univ.BitString):
+    """Named bits, where a default can set several of them"""
+    namedValues = namedval.NamedValues(('first', 0), ('second', 1), ('third', 2))
+
+
+class Pair(univ.Sequence):
+    """A constructed type, whose default has no compact representation"""
+    componentType = namedtype.NamedTypes(namedtype.NamedType('x', univ.Integer()))
+
+
+class DefaultsNode(univ.Sequence):
+    """One DEFAULT field of each kind the dump renders differently"""
+    componentType = namedtype.NamedTypes(
+        namedtype.DefaultedNamedType('flag', univ.Boolean(False)),
+        namedtype.DefaultedNamedType('count', univ.Integer(20)),
+        namedtype.DefaultedNamedType('level', Level('g')),
+        namedtype.DefaultedNamedType('flags', Flags("'011'B")),
+        namedtype.DefaultedNamedType('pair', Pair().setComponentByName('x', 1)),
+    )
 
 
 class TestASN1Dump(unittest.TestCase):
@@ -67,7 +94,7 @@ class TestASN1Dump(unittest.TestCase):
             "├── extnID (ObjectIdentifier/Prim)  ┆  Ⓣ UNI/6p\n"
             "├── ∅ critical (Boolean/Prim)\n"
             "│   ┆ Ⓣ UNI/1p\n"
-            "│   ┆ ≡ False(0), True(1)\n"
+            "│   ┆ ≡ False(0)*, True(1)\n"
             "│   ┆ § Allowed 0, 1\n"
             "└── extnValue (OctetString/Prim)  ┆  Ⓣ UNI/4p\n"
         )
@@ -85,6 +112,23 @@ class TestASN1Dump(unittest.TestCase):
             "└── subjectPublicKey (BitString/Prim)  ┆  Ⓣ UNI/3p\n"
         )
         self.assertEqual(dump_to_string(rfc5280.SubjectPublicKeyInfo(), max_depth=1), expected)
+
+    def test_dump_defaults(self):
+        """
+        GIVEN a schema with DEFAULT fields
+        WHEN we dump it
+        THEN the default is marked with *: among the named values if it is one of them (for a BIT STRING, each set
+        bit), even if it is beyond the ones shown; otherwise on its own, as a bare * if it is constructed
+        """
+        expected = (
+            "root (DefaultsNode/Seq)  ┆  Ⓣ UNI/16c\n"
+            "├── ∅ flag (Boolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0)*, True(1)\n"
+            "├── ∅ count (Integer/Prim)  ┆  Ⓣ UNI/2p  ┆  ≡ 20*\n"
+            "├── ∅ level (Level/Prim)  ┆  Ⓣ UNI/2p  ┆  ≡ a(0), b(1), c(2), d(3), e(4)…, g(6)*\n"
+            "├── ∅ flags (Flags/Prim)  ┆  Ⓣ UNI/3p  ┆  ≡ first(0), second(1)*, third(2)*\n"
+            "└── ∅ pair (Pair/Seq) …  ┆  Ⓣ UNI/16c  ┆  ≡ *\n"
+        )
+        self.assertEqual(dump_to_string(DefaultsNode(), max_depth=1, verbosity=2), expected)
 
 
 if __name__ == "__main__":
