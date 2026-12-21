@@ -12,31 +12,47 @@ details are there, the information will be broken down into several lines, for b
 
 
 Legend:
-≡    named values, e.g. `≡ cmp1999(1), cmp2000(2), cmp2021(3)`
-§    constraints (think of it as of a paragraph in a law that defines how something must be)
-Ⓣ    tag information
-∅    optional element
+≡    named values, e.g. `≡ cmp1999(1), cmp2000(2), cmp2021(3)`; the default of a DEFAULT field is marked with *,
+     e.g. `≡ v1(0)*, v2(1)`, or shown on its own if it is not a named value, e.g. `≡ 20*`
+§    constraints (think of it as of a paragraph in a law that defines how something must be); every CHOICE shows
+     `Size =1`, which is how pyasn1 enforces that only one alternative is set
+Ⓣ    tag information, base tag first, e.g. `UNI/2p+CTX/0c` is universal 2 (primitive) wrapped in context 0
+     (constructed)
+∅    optional element (OPTIONAL or DEFAULT)
+…    the children of this element are cut off by max_depth
 
-This is an excerpt of the PKIMessage schema that demonstrates this in action:
+This is the X.509 TBSCertificate schema, dumped with max_depth=2:
 
-root (PKIMessageTMP/Seq)  ┆  Ⓣ UNI[16]
-└── header (PKIHeader/Seq)  ┆  Ⓣ UNI[16]
-    └── pvno (Integer/Prim)  ┆  Ⓣ UNI[2]  ┆  ≡ cmp1999(1), cmp2000(2), cmp2021(3)
-    └── sender (GeneralName/Set)  ┆  § Size =1
-        └── otherName (AnotherName/Seq)  ┆  Ⓣ CTX[0]
-            └── type-id (ObjectIdentifier/Prim)  ┆  Ⓣ UNI[6]
-            └── value (Any/Prim)  ┆  Ⓣ CTX[0]
-        └── rfc822Name (IA5String/Prim)  ┆  Ⓣ CTX[1]
-        └── dNSName (IA5String/Prim)  ┆  Ⓣ CTX[2]
-        └── x400Address (ORAddress/Seq)  ┆  Ⓣ CTX[3]
-            └── built-in-standard-attributes (BuiltInStandardAttributes/Seq)  ┆  Ⓣ UNI[16]
-                └── ∅ country-name (CountryName/Set)  ┆  Ⓣ APP[1]  ┆  § Size =1
-                └── ∅ administration-domain-name (AdministrationDomainName/Set)
-                    ┆ Ⓣ APP[2]
-                    ┆ § Size =1
-                └── ∅ network-address (NetworkAddress/Prim)  ┆  Ⓣ CTX[0]  ┆  § Size [1..16]
-                └── ∅ terminal-identifier (TerminalIdentifier/Prim)  ┆  Ⓣ CTX[1]  ┆  § Size [1..24]
-                └── ∅ private-domain-name (PrivateDomainName/Set)  ┆  Ⓣ CTX[2]  ┆  § Size =1
+root (TBSCertificate/Seq)  ┆  Ⓣ UNI/16c
+├── ∅ version (Version/Prim)  ┆  Ⓣ UNI/2p+CTX/0c  ┆  ≡ v1(0)*, v2(1), v3(2)
+├── serialNumber (CertificateSerialNumber/Prim)  ┆  Ⓣ UNI/2p
+├── signature (AlgorithmIdentifier/Seq)  ┆  Ⓣ UNI/16c
+│   ├── algorithm (ObjectIdentifier/Prim)  ┆  Ⓣ UNI/6p
+│   └── ∅ parameters (Any/Prim)
+├── issuer (Name/Choice)  ┆  § Size =1
+│   └── rdnSequence (RDNSequence/SeqOf) …  ┆  Ⓣ UNI/16c
+├── validity (Validity/Seq)  ┆  Ⓣ UNI/16c
+│   ├── notBefore (Time/Choice) …  ┆  § Size =1
+│   └── notAfter (Time/Choice) …  ┆  § Size =1
+├── subject (Name/Choice)  ┆  § Size =1
+│   └── rdnSequence (RDNSequence/SeqOf) …  ┆  Ⓣ UNI/16c
+├── subjectPublicKeyInfo (SubjectPublicKeyInfo/Seq)  ┆  Ⓣ UNI/16c
+│   ├── algorithm (AlgorithmIdentifier/Seq) …  ┆  Ⓣ UNI/16c
+│   └── subjectPublicKey (BitString/Prim)  ┆  Ⓣ UNI/3p
+├── ∅ issuerUniqueID (UniqueIdentifier/Prim)  ┆  Ⓣ CTX/1p
+├── ∅ subjectUniqueID (UniqueIdentifier/Prim)  ┆  Ⓣ CTX/2p
+└── ∅ extensions (Extensions/SeqOf)  ┆  Ⓣ UNI/16c+CTX/3c  ┆  § Count ≥1
+    └── item (Extension/Seq) …  ┆  Ⓣ UNI/16c
+
+When the metadata does not fit in max_line_len, it goes on separate lines:
+
+root (Extension/Seq)  ┆  Ⓣ UNI/16c
+├── extnID (ObjectIdentifier/Prim)  ┆  Ⓣ UNI/6p
+├── ∅ critical (Boolean/Prim)
+│   ┆ Ⓣ UNI/1p
+│   ┆ ≡ False(0)*, True(1)
+│   ┆ § Allowed 0, 1
+└── extnValue (OctetString/Prim)  ┆  Ⓣ UNI/4p
 
 The implementation is tied to pyasn1's internals and may break if pyasn1 undergoes major changes.
 """
