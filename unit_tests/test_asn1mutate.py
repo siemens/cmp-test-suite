@@ -4,6 +4,7 @@
 
 import unittest
 from base64 import b64encode
+from textwrap import dedent
 
 from pyasn1.type import constraint, namedtype, tag, univ, error
 from pyasn1.codec.der import encoder
@@ -13,6 +14,7 @@ from resources.asn1dump import dump_asn1_schema
 from resources.asn1mutate import clone_schema, project_values
 from resources.cmputils import parse_pkimessage
 from resources.utils import load_and_decode_pem_file
+from unit_tests.utils_for_test import dump_to_string
 
 
 
@@ -83,20 +85,21 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 schema
         WHEN we clone it
         THEN we get a new schema that replicates the original one
-
-        before:
-        root (BasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]
-        after:   -------------------------------
-        root (CleanCloneBasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]
         """
         node = BasicNode()
         cloned = clone_schema(node, prefix="CleanClone")
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (CleanCloneBasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (CleanCloneInteger/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (CleanCloneInteger/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (CleanCloneOctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
 
         # Structural check
         self.assertEqual(len(cloned.componentType), 3)
@@ -122,20 +125,21 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 schema with mandatory items
         WHEN we clone it with everything_optional=True
         THEN the cloned schema marks all items as optional
-
-        before:
-        .root (BasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]
-        after:
-        root (OptionalizedBasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── ∅ id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ dido (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]
         """
         node = BasicNode()
         cloned = clone_schema(node, prefix="Optionalized", everything_optional=True)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (OptionalizedBasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── ∅ id (OptionalizedInteger/Prim)  ┆  Ⓣ UNI/2p
+            ├── ∅ dido (OptionalizedInteger/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (OptionalizedOctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
 
         # Iterate through the NamedTypes collection and ensure everything is optional
         for i in range(len(cloned.componentType)):
@@ -154,23 +158,24 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 schema with value constraints
         WHEN we clone it with remove_constraints=True
         THEN the cloned schema will not have the constraints
-
-        before:
-        root (ConstrainedNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (Integer/Prim)  ┆  Ⓣ UNI[2]  ┆  § Range [1..10]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]  ┆  § Size [1..20]
-        after:     -----------------------------
-        root (RelaxedConstrainedNode/Seq)  ┆  Ⓣ UNI[16]
-        └── ∅ id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ dido (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]
         """
         node = ConstrainedNode()
         node['id'] = 5
         node['dido'] = 5
         node['data'] = b'AAAAA'  # data lengh is capped at 20
         cloned = clone_schema(node, prefix="Relaxed", remove_constraints=True)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (ConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
+            └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
+            """))
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (RelaxedConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (RelaxedInteger/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (RelaxedInteger/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (RelaxedOctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
 
         with self.assertRaises(error.ValueConstraintError):
             # Ensure the original schema is intact; this should fail because
@@ -189,22 +194,21 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 schema with value constraints
         WHEN we clone it with remove_constraints=False
         THEN the cloned schema enforces the same constraints
-
-        before:
-        root (ConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
-        └── id (Integer/Prim)  ┆  Ⓣ UNI/2p
-        └── dido (Integer/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
-        after:
-        root (MutatedConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
-        └── id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
-        └── dido (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
-        └── ∅ data (MutatedOctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
         """
         node = ConstrainedNode()
-        # dump_asn1_schema(node)
         cloned = clone_schema(node)
-        # dump_asn1_schema(cloned)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (ConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
+            └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
+            """))
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (MutatedConstrainedNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p  ┆  § Range [1..10]
+            └── ∅ data (MutatedOctetString/Prim)  ┆  Ⓣ UNI/4p  ┆  § Size [1..20]
+            """))
 
         with self.assertRaises(error.ValueConstraintError):
             cloned.setComponentByName('dido', 20)
@@ -251,17 +255,6 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 schema and an object of that schema
         WHEN we clone the schema and apply a substitution map with keep_tag=False
         THEN the cloned schema will have a new data type at the given asn1path and its tag will correspond to the NEW type
-
-        before:
-        ....root (BasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]
-        after:
-        root (RetypedCloneBasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (RetypedCloneInteger/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (OctetString/Prim)  ┆  Ⓣ UNI[4]      <--- this is now an OctetString with tag uni[4]
-        └── ∅ data (RetypedCloneOctetString/Prim)  ┆  Ⓣ UNI[4]
         """
         node = BasicNode()
 
@@ -271,6 +264,19 @@ class TestASN1Mutate(unittest.TestCase):
             'dido': (univ.OctetString(), False)
         }
         cloned = clone_schema(node, prefix="RetypedNewtagClone", substitutions=substitutions)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
+        # dido is now an OctetString, with its own tag
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (RetypedNewtagCloneBasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (RetypedNewtagCloneInteger/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (OctetString/Prim)  ┆  Ⓣ UNI/4p
+            └── ∅ data (RetypedNewtagCloneOctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
 
         # Access the schema definition for the 'dido' field
         original_dido_type = cloned.componentType['dido'].getType()
@@ -301,21 +307,9 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 schema and an object of that schema
         WHEN we clone the schema and apply a substitution map with keep_tag=True
         THEN the cloned schema will have a new data type at the given asn1path and its tag will correspond to the OLD type
-
-        before:
-        root (BasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI[4]
-        after:
-        root (RetypedCloneBasicNode/Seq)  ┆  Ⓣ UNI[16]
-        └── id (RetypedCloneInteger/Prim)  ┆  Ⓣ UNI[2]
-        └── dido (OctetString/Prim)  ┆  Ⓣ UNI[2]      <--- this is now an OctetString with tag uni[2] (tag for integers)
-        └── ∅ data (RetypedCloneOctetString/Prim)  ┆  Ⓣ UNI[4]
         """
         # return
         node = BasicNode()
-        dump_asn1_schema(node)
 
         # The substitution format is asn1path -> new_type, keep_tag
         # If keep_tag is True, it will force-preserve the old tag that corresponds to the old data-type
@@ -323,7 +317,19 @@ class TestASN1Mutate(unittest.TestCase):
             'dido': (univ.OctetString(), True)
         }
         cloned = clone_schema(node, prefix="RetypedOldtagClone", substitutions=substitutions)
-        dump_asn1_schema(cloned)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (BasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (Integer/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (OctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
+        # dido is now an OctetString, with the tag of Integer
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (RetypedOldtagCloneBasicNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (RetypedOldtagCloneInteger/Prim)  ┆  Ⓣ UNI/2p
+            ├── dido (OctetString/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ data (RetypedOldtagCloneOctetString/Prim)  ┆  Ⓣ UNI/4p
+            """))
 
         original_dido_type = cloned.componentType['dido'].getType()
 
@@ -351,26 +357,26 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 schema with nested objects
         WHEN we substitute the type of an item specified by asn1path
         THEN the schema is cloned and only that specific field is changed
-
-        before:
-        root (ComplexSchema/Seq)  ┆  Ⓣ UNI[16]
-        └── version (Integer/Prim)  ┆  Ⓣ UNI[2]
-        └── meta (TaggedNode/Seq)  ┆  Ⓣ UNI[16]
-            └── id (Integer/Prim)  ┆  Ⓣ UNI[2]
-            └── ∅ data (OctetString/Prim)  ┆  Ⓣ CTX[1]
-        after:
-        root (MutatedComplexSchema/Seq)  ┆  Ⓣ UNI[16]
-        └── version (MutatedInteger/Prim)  ┆  Ⓣ UNI[2]
-        └── meta (MutatedTaggedNode/Seq)  ┆  Ⓣ UNI[16]
-            └── id (OctetString/Prim)  ┆  Ⓣ UNI[4]      <-- this is now an octetstring
-            └── ∅ data (MutatedOctetString/Prim)  ┆  Ⓣ CTX[1]
         """
         node = ComplexSchema()
-        dump_asn1_schema(node)
 
         substitutions = {'meta.id': (univ.OctetString(), True)}
         cloned = clone_schema(node, substitutions=substitutions)
-        dump_asn1_schema(cloned)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (ComplexSchema/Seq)  ┆  Ⓣ UNI/16c
+            ├── version (Integer/Prim)  ┆  Ⓣ UNI/2p
+            └── meta (TaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
+                ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p+CTX/0c
+                └── ∅ data (OctetString/Prim)  ┆  Ⓣ CTX/1p
+            """))
+        # meta.id is now an OctetString, with the tags of Integer
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (MutatedComplexSchema/Seq)  ┆  Ⓣ UNI/16c
+            ├── version (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
+            └── meta (MutatedTaggedNode/Seq)  ┆  Ⓣ UNI/16c+CTX/2c
+                ├── id (OctetString/Prim)  ┆  Ⓣ UNI/2p+CTX/0c
+                └── ∅ data (MutatedOctetString/Prim)  ┆  Ⓣ CTX/1p
+            """))
 
         # Verify 'version' remains untouched (Integer)
         self.assertIsInstance(cloned.componentType['version'].getType(), univ.Integer)
@@ -409,22 +415,21 @@ class TestASN1Mutate(unittest.TestCase):
         GIVEN a pyasn1 object with a DEFAULT field explicitly set to its default value
         WHEN we project its values onto a schema clone with everything_optional=True
         THEN the field stays defaulted and the DER encoding is identical to the original
-
-        before:
-        root (DefaultNode/Seq)  ┆  Ⓣ UNI/16c
-        └── id (Integer/Prim)  ┆  Ⓣ UNI/2p
-        └── ∅ flag (Boolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0), True(1)  ┆  § Allowed 0, 1
-        after:
-        root (MutatedDefaultNode/Seq)  ┆  Ⓣ UNI/16c
-        └── ∅ id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
-        └── ∅ flag (MutatedBoolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0), True(1)  ┆  § Allowed 0, 1
         """
         node = DefaultNode()
         node['id'] = 1
         node['flag'] = False
-        dump_asn1_schema(node)
         cloned = clone_schema(node, everything_optional=True)
-        dump_asn1_schema(cloned)
+        self.assertEqual(dump_to_string(node), dedent("""\
+            root (DefaultNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── id (Integer/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ flag (Boolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0)*, True(1)  ┆  § Allowed 0, 1
+            """))
+        self.assertEqual(dump_to_string(cloned), dedent("""\
+            root (MutatedDefaultNode/Seq)  ┆  Ⓣ UNI/16c
+            ├── ∅ id (MutatedInteger/Prim)  ┆  Ⓣ UNI/2p
+            └── ∅ flag (MutatedBoolean/Prim)  ┆  Ⓣ UNI/1p  ┆  ≡ False(0)*, True(1)  ┆  § Allowed 0, 1
+            """))
 
         self.assertTrue(cloned.componentType['flag'].isDefaulted)
         mutated = project_values(node, cloned)
