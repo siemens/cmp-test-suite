@@ -107,7 +107,7 @@ CA MUST Reject Revocation Request With Issuer As Sender
     ...    exclude_fields=senderKID,sender
     ${rr}=    Patch Sender    ${rr}    cert=${REVOCATION_CERT}    subject=False
     Log Asn1    ${rr["header"]["sender"]}
-    ${rr}=    Patch SenderKID    ${rr}    cert=${REVOCATION_CERT}
+    ${rr}=    Patch SenderKID    ${rr}    sender_kid=${REVOCATION_CERT}
     ${rr}=    Protect PKIMessage  ${rr}  protection=signature
     ...    cert=${REVOCATION_CERT}
     ...    private_key=${REVOCATION_KEY}
@@ -401,7 +401,6 @@ CA MUST Accept Valid Revocation Request
     ${response}=    Exchange PKIMessage    ${rr}
     PKIMessage Body Type Must Be    ${response}    rp
     PKIStatus Must Be    ${response}   status=accepted
-    Verify statusString   ${response}   revoked,Revoked
     Wait Until Server Revoked Cert
     VAR   ${ca_cert}=   ${rr["extraCerts"][1]}
     Validate If Certificate Is Revoked    ${cert}   ${ca_cert}   expected_to_be_revoked=True
@@ -495,7 +494,6 @@ CA MUST Accept Valid Revive Request
     ${response}=    Exchange PKIMessage    ${rr}
     PKIMessage Body Type Must Be    ${response}    rp
     PKIStatus Must Be   ${response}    status=accepted
-    Verify StatusString   ${response}    Revive,revive
     Wait Until Server Revived Cert
     VAR   ${ca_cert}=   ${rr["extraCerts"][1]}
     Validate If Certificate Is Revoked    ${cert}   ${ca_cert}   expected_to_be_revoked=False

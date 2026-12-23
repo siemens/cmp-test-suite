@@ -268,7 +268,6 @@ def validate_dcd_extension(  # noqa: D417 Missing argument descriptions in the d
     if isinstance(dcd_extensions, rfc9480.CMPCertificate):
         tmp_extn = get_extension(dcd_extensions["tbsCertificate"]["extensions"], id_ce_deltaCertificateDescriptor)
         data, _ = try_decode_pyasn1(tmp_extn["extnValue"], DeltaCertificateDescriptor())  # type: ignore
-        data: DeltaCertificateDescriptor
         dcd_extensions = data["extensions"]
 
     base_cert_ext_map = {ext["extnID"]: ext for ext in base_cert_extensions}
@@ -574,7 +573,7 @@ def verify_paired_csr_signature(  # noqa: D417 Missing argument description in t
 
     # Step 3: Remove the Delta Certificate request signature attribute
     # from the CertificationRequest template
-    attr = univ.SetOf(componentType=rfc5652.Attribute()).subtype(  # type: ignore
+    attr = univ.SetOf(componentType=rfc5652.Attribute()).subtype(
         implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 0)
     )
 
@@ -732,7 +731,7 @@ def _parse_extension(
         if x["extnID"] == rfc5280.id_ce_subjectKeyIdentifier:
             continue
 
-        if not certbuildutils.extensions_contains_extn_id(x["extnID"], target_extensions):  # type: ignore
+        if not certbuildutils.extensions_contains_extn_id(x["extnID"], target_extensions):
             target_extensions.append(x)
 
     return target_extensions
@@ -1014,7 +1013,7 @@ def build_chameleon_cert_from_paired_csr(
         use_rsa_pss=use_rsa_pss,
         include_ski=False,
         validity=validity,
-        extensions=base_extensions,  # type: ignore
+        extensions=base_extensions,
         include_csr_extensions=False,
     )
 

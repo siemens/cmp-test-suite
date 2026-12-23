@@ -27,15 +27,13 @@ class TestPreparePKIArchiveOptions(unittest.TestCase):
             use_archive_flag=True,
         )
         der_data = try_encode_pyasn1(attr_info_val)
-        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue()) # type: ignore
-        decoded_obj: rfc9480.AttributeTypeAndValue
+        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
         self.assertEqual(rest, b"")
         self.assertEqual(
             decoded_obj['type'],
             rfc4211.id_regCtrl_pkiArchiveOptions
         )
-        pki_archive, rest = try_decode_pyasn1(decoded_obj["value"], rfc4211.PKIArchiveOptions()) # type: ignore
-        pki_archive: rfc4211.PKIArchiveOptions
+        pki_archive, rest = try_decode_pyasn1(decoded_obj["value"], rfc4211.PKIArchiveOptions())
         self.assertEqual(rest, b"")
         self.assertEqual(pki_archive.getName(), "archiveRemGenPrivKey")
         self.assertEqual(bool(pki_archive["archiveRemGenPrivKey"]), True)
@@ -50,15 +48,13 @@ class TestPreparePKIArchiveOptions(unittest.TestCase):
             use_archive_flag=False,
         )
         der_data = try_encode_pyasn1(attr_info_val)
-        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue()) # type: ignore
-        decoded_obj: rfc9480.AttributeTypeAndValue
+        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
         self.assertEqual(rest, b"")
         self.assertEqual(
             decoded_obj['type'],
             rfc4211.id_regCtrl_pkiArchiveOptions
         )
-        pki_archive, rest = try_decode_pyasn1(decoded_obj["value"], rfc4211.PKIArchiveOptions()) # type: ignore
-        pki_archive: rfc4211.PKIArchiveOptions
+        pki_archive, rest = try_decode_pyasn1(decoded_obj["value"], rfc4211.PKIArchiveOptions())
         self.assertEqual(rest, b"")
         self.assertEqual(pki_archive.getName(), "archiveRemGenPrivKey")
         self.assertEqual(bool(pki_archive["archiveRemGenPrivKey"]), False)
@@ -74,8 +70,7 @@ class TestPreparePKIArchiveOptions(unittest.TestCase):
             password="secret",
         )
         der_data = try_encode_pyasn1(attr_info_val)
-        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue()) # type: ignore
-        decoded_obj: rfc9480.AttributeTypeAndValue
+        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
         self.assertEqual(rest, b"")
 
     def test_prepare_pkiarchiveoptions_with_env_data(self):
@@ -98,8 +93,7 @@ class TestPreparePKIArchiveOptions(unittest.TestCase):
             enc_key=env_data,
         )
         der_data = try_encode_pyasn1(attr_info_val)
-        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue()) # type: ignore
-        decoded_obj: rfc9480.AttributeTypeAndValue
+        decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
         self.assertEqual(rest, b"")
         self.assertEqual(
             decoded_obj['type'],
@@ -125,7 +119,6 @@ class TestPreparePKIArchiveOptions(unittest.TestCase):
         )
         der_data = try_encode_pyasn1(attr_info_val)
         decoded_obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
-        decoded_obj: rfc9480.AttributeTypeAndValue
         self.assertEqual(rest, b"")
         self.assertEqual(
             decoded_obj['type'],

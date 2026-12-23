@@ -91,7 +91,7 @@ def _sign_crl_builder(
     """
     hash_instance = None
     if hash_alg is not None:
-        hash_instance = hash_name_to_instance(hash_alg)  # type: ignore
+        hash_instance = hash_name_to_instance(hash_alg)
 
     if isinstance(sign_key, (ed25519.Ed25519PrivateKey, ed448.Ed448PrivateKey)):
         return crl_builder.sign(sign_key, algorithm=None)
@@ -170,7 +170,7 @@ def _add_extension(
             AuthorityInformationAccess(
                 [
                     x509.AccessDescription(
-                        AuthorityInformationAccessOID.OCSP,  # type: ignore
+                        AuthorityInformationAccessOID.OCSP,
                         x509.UniformResourceIdentifier(ocsp_url),
                     )
                 ]
@@ -349,7 +349,7 @@ class KeyUsageEnum(enum.Enum):
         if same_vals:
             # to ensure same names are used.
             usage_obj = rfc5280.KeyUsage(expected_usage)
-            expected_names = get_set_bitstring_names(usage_obj)  # type: ignore
+            expected_names = get_set_bitstring_names(usage_obj)
             return names == expected_names
 
         vals = [val.strip() for val in expected_usage.split(",")]

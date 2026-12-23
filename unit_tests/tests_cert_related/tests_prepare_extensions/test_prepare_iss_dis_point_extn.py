@@ -15,8 +15,7 @@ from unit_tests.utils_for_test import try_encode_pyasn1
 def _decode_issuing_distribution_point(der_data: bytes) \
         -> Tuple[rfc5280.IssuingDistributionPoint, bytes]:
     """Decode the issuing distribution point."""
-    decoded_iss_dp, rest = try_decode_pyasn1(der_data, rfc5280.IssuingDistributionPoint()) # type: ignore
-    decoded_iss_dp: rfc5280.IssuingDistributionPoint
+    decoded_iss_dp, rest = try_decode_pyasn1(der_data, rfc5280.IssuingDistributionPoint())
     return decoded_iss_dp, rest
 
 class TestPrepareIssDisPointExtn(unittest.TestCase):

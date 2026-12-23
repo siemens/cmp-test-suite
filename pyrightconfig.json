@@ -1,5 +1,7 @@
 {
   "include": ["./resources", "./pq_logic", "./mock_ca"],
+  "venvPath": ".",
+  "venv": ".venv",
   "exclude": [
     "./unit_tests",
   "./pq_logic/hybrid_structures.py",
