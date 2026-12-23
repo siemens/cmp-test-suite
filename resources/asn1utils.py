@@ -62,6 +62,7 @@ from pyasn1.type.base import Asn1Item
 from pyasn1.type.univ import BitString
 from robot.api.deco import not_keyword
 
+from resources import asn1mutate
 from resources.exceptions import BadAsn1Data
 from resources.typingutils import Strint
 
@@ -190,6 +191,67 @@ def set_asn1_value(asn1_obj: base.Asn1Item, path: str, value: base.Asn1Item):
     except Exception as e:
         # This catches type mismatches, unknown component names, etc.
         raise ValueError(f"Assignment failed for path '{path}': {e}")
+
+    return asn1_obj
+
+
+def remove_asn1_element(  # noqa D417 undocumented-param
+    asn1_obj: base.ConstructedAsn1Type, path: str, relax_schema: bool = False
+) -> base.ConstructedAsn1Type:
+    """Remove an element from a pyasn1 structure, given its path in ASN1Path notation; returns a copy.
+
+    Use it to build deliberately incomplete payloads, or structures whose elements are filled in later. By default,
+    the copy has the same schema as the input; removing a mandatory field needs `relax_schema`, which makes a copy
+    whose schema has every field optional.
+
+    Arguments:
+    ---------
+        - `asn1_obj`: The pyasn1 object to remove the element from.
+        - `path`: The path to the element, given as asn1path dot-notation.
+        - `relax_schema`: If `True`, the copy's schema has every field optional. Defaults to `False`.
+
+    Returns:
+    -------
+        - A copy of `asn1_obj` without the element.
+
+    Raises:
+    ------
+        - `ValueError`: If `path` is empty, an index is out of range, or the element is mandatory and `relax_schema`
+          is `False`.
+
+    Examples:
+    --------
+    | ${pki_message}= | Remove Asn1 Element | ${pki_message} | extraCerts |
+    | ${pki_message}= | Remove Asn1 Element | ${pki_message} | header.sender.directoryName.rdnSequence/0 |
+    | ${mutated}= | Remove Asn1 Element | ${pki_message} | header.pvno | relax_schema=True |
+
+    """
+    if not path:
+        raise ValueError("Cannot remove the root object. Specify a path to a child element.")
+
+    target = asn1mutate.clone_schema(asn1_obj, everything_optional=True) if relax_schema else asn1_obj.clone()
+    asn1_obj = asn1mutate.project_values(asn1_obj, target)
+
+    parent_path, child_key = _split_last_parent(path)
+    parent = get_asn1_value(asn1_obj, parent_path) if parent_path else asn1_obj
+
+    if isinstance(parent, (univ.SequenceOf, univ.SetOf)):
+        idx = int(child_key)
+        if idx >= len(parent):
+            raise ValueError(f"Index {idx} out of range in '{path}', size is {len(parent)}.")
+        remaining = [item for i, item in enumerate(parent) if i != idx]
+        parent.clear()
+        # The items come from this very container, but for types declaring a legacy `sizeSpec` (e.g. rfc5280's
+        # RelativeDistinguishedName) pyasn1 merges constraints differently on clone(), and would reject them.
+        for i, item in enumerate(remaining):
+            parent.setComponentByPosition(i, item, matchConstraints=False)
+    elif isinstance(parent, (univ.Sequence, univ.Set)):  # a Choice is a Set in pyasn1
+        named_type = parent.componentType[parent.componentType.getPositionByName(child_key)]
+        if not relax_schema and not (named_type.isOptional or named_type.isDefaulted):
+            raise ValueError(f"'{path}' is mandatory, removing it requires relax_schema=True.")
+        parent.setComponentByName(child_key, univ.noValue)
+    else:
+        raise ValueError(f"'{parent_path}' is not a structure, '{child_key}' cannot be removed from it.")
 
     return asn1_obj
 
