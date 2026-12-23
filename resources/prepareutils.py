@@ -220,7 +220,7 @@ def prepare_general_name_from_name(
         name_obj = name_obj["tbsCertificate"][filed_name]
 
     general_name = rfc9480.GeneralName() if target is None else target
-    general_name["directoryName"]["rdnSequence"] = name_obj["rdnSequence"]  # type: ignore
+    general_name["directoryName"]["rdnSequence"] = name_obj["rdnSequence"]
     return general_name
 
 

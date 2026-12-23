@@ -51,7 +51,7 @@ class TestPrepareCRLDistributionPointExtn(unittest.TestCase):
         self.assertTrue(crl_distribution_point_extn["extnValue"].isValue)
 
         der_data = crl_distribution_point_extn["extnValue"].asOctets()
-        crl_dp, rest = try_decode_pyasn1(der_data, rfc5280.CRLDistributionPoints())  # type: ignore
+        crl_dp, rest = try_decode_pyasn1(der_data, rfc5280.CRLDistributionPoints())
         self.assertIsInstance(crl_dp, rfc5280.CRLDistributionPoints)
         self.assertNotEqual(rest, b"")
 
