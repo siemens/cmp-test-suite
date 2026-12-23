@@ -241,7 +241,7 @@ def _compare_issuer_and_subject_template_and_cert(
         if not is_eq:
             template_issuer_name = utils.get_openssl_name_notation(cert_template["issuer"], oids=None)
             issuer_name = utils.get_openssl_name_notation(
-                issued_cert["tbsCertificate"]["issuer"],  # type: ignore
+                issued_cert["tbsCertificate"]["issuer"],
                 oids=None,
             )
             logging.info("Issuer name mismatch: Template=%s, Issued=%s", template_issuer_name, issuer_name)
@@ -250,7 +250,7 @@ def _compare_issuer_and_subject_template_and_cert(
     if cert_template["subject"].isValue and "subject" not in exclude:
         template_subject_name = utils.get_openssl_name_notation(cert_template["subject"], oids=None)
         subject_name = utils.get_openssl_name_notation(
-            issued_cert["tbsCertificate"]["subject"],  # type: ignore
+            issued_cert["tbsCertificate"]["subject"],
             oids=None,
         )
 
@@ -616,7 +616,7 @@ def _verify_spki_alg_id(
     if public_key != loaded_key:
         raise ValueError(
             "Public key mismatch between the expected and issued certificate."
-            f"Expected: {keyutils.get_key_name(public_key)}. Got: {keyutils.get_key_name(loaded_key)}"  # type: ignore
+            f"Expected: {keyutils.get_key_name(public_key)}. Got: {keyutils.get_key_name(loaded_key)}"
         )
 
     if type(public_key) is not type(loaded_key):

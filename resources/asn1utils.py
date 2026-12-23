@@ -54,15 +54,15 @@ A few points to make it easier to navigate through PyASN1's own stringified nota
 
 import logging
 from datetime import datetime
-from typing import Any, List, Optional, Tuple, Union
+from typing import Any, List, Optional, Tuple, TypeVar, Union
 
 from pyasn1.codec.der import decoder, encoder
 from pyasn1.type import base, univ
-from pyasn1.type.base import Asn1Item, Asn1Type
+from pyasn1.type.base import Asn1Item
 from pyasn1.type.univ import BitString
 from robot.api.deco import not_keyword
 
-from resources.asn1_structures import PKIMessageTMP
+from resources import asn1mutate
 from resources.exceptions import BadAsn1Data
 from resources.typingutils import Strint
 
@@ -195,6 +195,67 @@ def set_asn1_value(asn1_obj: base.Asn1Item, path: str, value: base.Asn1Item):
     return asn1_obj
 
 
+def remove_asn1_element(  # noqa D417 undocumented-param
+    asn1_obj: base.ConstructedAsn1Type, path: str, relax_schema: bool = False
+) -> base.ConstructedAsn1Type:
+    """Remove an element from a pyasn1 structure, given its path in ASN1Path notation; returns a copy.
+
+    Use it to build deliberately incomplete payloads, or structures whose elements are filled in later. By default,
+    the copy has the same schema as the input; removing a mandatory field needs `relax_schema`, which makes a copy
+    whose schema has every field optional.
+
+    Arguments:
+    ---------
+        - `asn1_obj`: The pyasn1 object to remove the element from.
+        - `path`: The path to the element, given as asn1path dot-notation.
+        - `relax_schema`: If `True`, the copy's schema has every field optional. Defaults to `False`.
+
+    Returns:
+    -------
+        - A copy of `asn1_obj` without the element.
+
+    Raises:
+    ------
+        - `ValueError`: If `path` is empty, an index is out of range, or the element is mandatory and `relax_schema`
+          is `False`.
+
+    Examples:
+    --------
+    | ${pki_message}= | Remove Asn1 Element | ${pki_message} | extraCerts |
+    | ${pki_message}= | Remove Asn1 Element | ${pki_message} | header.sender.directoryName.rdnSequence/0 |
+    | ${mutated}= | Remove Asn1 Element | ${pki_message} | header.pvno | relax_schema=True |
+
+    """
+    if not path:
+        raise ValueError("Cannot remove the root object. Specify a path to a child element.")
+
+    target = asn1mutate.clone_schema(asn1_obj, everything_optional=True) if relax_schema else asn1_obj.clone()
+    asn1_obj = asn1mutate.project_values(asn1_obj, target)
+
+    parent_path, child_key = _split_last_parent(path)
+    parent = get_asn1_value(asn1_obj, parent_path) if parent_path else asn1_obj
+
+    if isinstance(parent, (univ.SequenceOf, univ.SetOf)):
+        idx = int(child_key)
+        if idx >= len(parent):
+            raise ValueError(f"Index {idx} out of range in '{path}', size is {len(parent)}.")
+        remaining = [item for i, item in enumerate(parent) if i != idx]
+        parent.clear()
+        # The items come from this very container, but for types declaring a legacy `sizeSpec` (e.g. rfc5280's
+        # RelativeDistinguishedName) pyasn1 merges constraints differently on clone(), and would reject them.
+        for i, item in enumerate(remaining):
+            parent.setComponentByPosition(i, item, matchConstraints=False)
+    elif isinstance(parent, (univ.Sequence, univ.Set)):  # a Choice is a Set in pyasn1
+        named_type = parent.componentType[parent.componentType.getPositionByName(child_key)]
+        if not relax_schema and not (named_type.isOptional or named_type.isDefaulted):
+            raise ValueError(f"'{path}' is mandatory, removing it requires relax_schema=True.")
+        parent.setComponentByName(child_key, univ.noValue)
+    else:
+        raise ValueError(f"'{parent_path}' is not a structure, '{child_key}' cannot be removed from it.")
+
+    return asn1_obj
+
+
 def get_asn1_value(asn1_obj: base.Asn1Item, query: str) -> base.Asn1Item:  # noqa D417 undocumented-param
     """Extract a value from a complex `pyasn1` structure by specifying its path in ASN1Path notation.
 
@@ -320,9 +381,9 @@ def get_asn1_value_as_number(  # noqa D417 undocumented-param
     """
     result = get_asn1_value(asn1_obj, query)
     if decode:
-        decoded, _rest = decoder.decode(result)  # type: ignore
+        decoded, _rest = decoder.decode(result)
     else:
-        decoded = result  # type: ignore
+        decoded = result
     return int(decoded)  # type: ignore
 
 
@@ -348,7 +409,7 @@ def get_asn1_value_as_bytes(asn1_obj: base.Asn1Type, query: str) -> bytes:  # no
     | ${bytes_val}= | Get Asn1 Value As Bytes | ${asn1_obj} | query=header.transactionID |
 
     """
-    result = get_asn1_value(asn1_obj, query)  # type: ignore
+    result = get_asn1_value(asn1_obj, query)
     return result.asOctets()  # type: ignore
 
 
@@ -520,11 +581,12 @@ def is_bit_set(  # noqa D417 undocumented-param
         except ValueError as err:
             raise ValueError(f"Provided names: {values} but allowed are: {names}") from err
 
-        if all_set_names == values and not exclusive:
+        # Compare as sets, so the order of the given names does not matter.
+        if set(all_set_names) == set(values) and not exclusive:
             # to ensure that if all bits are set, it will return True.
             return True
 
-        if all_set_names == values and exclusive:
+        if set(all_set_names) == set(values) and exclusive:
             return True
 
         if all_set_names == names and exclusive:
@@ -698,7 +760,7 @@ def asn1_compare_named_values(  # noqa D417 undocumented-param
         else:
             result = exclusive
     else:
-        other_asn1_object = asn1_get_named_value(asn1_object=asn1_object.__class__, value_name=values)  # type: ignore
+        other_asn1_object = asn1_get_named_value(asn1_object=asn1_object.__class__, value_name=values)
         result = other_asn1_object == asn1_object
 
     if not result:
@@ -731,21 +793,22 @@ def encode_to_der(  # noqa D417 undocumented-param
     """
     return encoder.encode(asn1_structure)
 
+# This type variable matches any subclass of Asn1Item. It lets type checkers verify that
+# try_decode_pyasn1's return value is the same concrete type as asn1_spec, not just Asn1Item.
+AsnT = TypeVar("AsnT", bound=Asn1Item)
+
 
 @not_keyword
 def try_decode_pyasn1(
-    data: Union[bytes, univ.Any, univ.OctetString], asn1_spec: Asn1Type, for_nested: bool = False, verbose: bool = False
-) -> Tuple[Asn1Item, bytes]:
+    data: Union[bytes, univ.Any, univ.OctetString], asn1_spec: AsnT, verbose: bool = False
+) -> Tuple[AsnT, bytes]:
     """Try to decode a DER-encoded data using the provided ASN.1 specification.
 
     :param data: The DER-encoded data to decode.
     :param asn1_spec: The PyASN1 specification to use for decoding.
-    :param for_nested: If True, the function will return the decoded data and not the rest of the data.
     :param verbose: If `True`, the remainder of the data will be included in the error message.
     :return: The decoded PyASN1 object.
     """
-    from resources.cmputils import parse_pkimessage  # pylint: disable=import-outside-toplevel
-
     if isinstance(data, univ.Any):
         der_data = data.asOctets()
     elif isinstance(data, univ.OctetString):
@@ -756,10 +819,6 @@ def try_decode_pyasn1(
         raise TypeError(f"Expected bytes, got {type(data)}")
 
     try:
-        if for_nested:
-            out = parse_pkimessage(der_data)
-            _, rest = decoder.decode(der_data, PKIMessageTMP())
-            return out, rest
         return decoder.decode(der_data, asn1_spec)
     except Exception:  # pylint: disable=broad-except
         remainder = f"Remainder: {der_data.hex()}" if verbose else ""

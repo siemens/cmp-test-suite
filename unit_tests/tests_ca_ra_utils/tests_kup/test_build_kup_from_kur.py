@@ -42,7 +42,6 @@ class TestBuildKupFromKur(unittest.TestCase):
         der_data = try_encode_pyasn1(kur)
         kur, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
         self.assertEqual(rest, b"")
-        kur: PKIMessageTMP
 
         kup, certs = build_kup_from_kur(
             request=kur,
@@ -75,7 +74,6 @@ class TestBuildKupFromKur(unittest.TestCase):
         der_data = try_encode_pyasn1(kur)
         kur, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
         self.assertEqual(rest, b"")
-        kur: PKIMessageTMP
 
         with self.assertRaises(BadPOP):
             build_kup_from_kur(
@@ -108,7 +106,6 @@ class TestBuildKupFromKur(unittest.TestCase):
             der_data = try_encode_pyasn1(kur)
             kur, rest = try_decode_pyasn1(der_data, PKIMessageTMP())
             self.assertEqual(rest, b"")
-            kur: PKIMessageTMP
 
             with self.assertRaises(BadPOP):
                 build_kup_from_kur(

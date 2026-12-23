@@ -39,8 +39,7 @@ class TestValidateReqInfoUtf8Pairs(unittest.TestCase):
         )
 
         der_data = try_encode_pyasn1(entry)
-        obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue()) # type: ignore
-        obj: rfc9480.AttributeTypeAndValue
+        obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
         self.assertEqual(rest, b"")
 
         ir = add_reg_info_to_pkimessage(ir, obj)
@@ -70,7 +69,6 @@ class TestValidateReqInfoUtf8Pairs(unittest.TestCase):
         )
         der_data = try_encode_pyasn1(entry)
         obj, rest = try_decode_pyasn1(der_data, rfc9480.AttributeTypeAndValue())
-        obj: rfc9480.AttributeTypeAndValue
         self.assertEqual(rest, b"")
         ir = add_reg_info_to_pkimessage(ir, obj)
         cert_req_msg = get_cert_req_msg_from_pkimessage(ir)

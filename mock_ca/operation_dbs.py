@@ -20,7 +20,7 @@ from resources.convertutils import ensure_is_sign_key, str_to_bytes
 from resources.exceptions import BadConfig, BadRequest
 from resources.keyutils import load_private_key_from_file
 from resources.oid_mapping import compute_hash
-from resources.typingutils import ECDHPrivateKey, PrivateKey, PublicKey, SignKey
+from resources.typingutils import ECDHPrivateKey, PrivateKey, SignKey
 from resources.utils import (
     is_certificate_and_key_set,
     load_and_decode_pem_file,
@@ -98,7 +98,7 @@ class IssuingCertAndKeys:
         if self.kga_cert_chain is not None:
             if not isinstance(self.kga_cert_chain, list):
                 self.kga_cert_chain = build_cert_chain_from_dir(
-                    self.kga_cert_chain,  # type: ignore
+                    self.kga_cert_chain,
                     cert_chain_dir="data/unittest",
                     root_dir="data/trustanchors",
                     must_be_complete=True,
@@ -258,7 +258,7 @@ class IssuingCertAndKeys:
             cmp_prot_cert=cmp_prot_cert,
             cmp_prot_key=cmp_prot_key,
             cmp_prot_key_alt=cmp_prot_key_alt,
-            pre_shared_secret=data.get("pre_shared_secret", "SiemensIT"),  # type: ignore
+            pre_shared_secret=data.get("pre_shared_secret", "SiemensIT"),
             kga_cert_chain=kga_cert_chain,
             kga_key=kga_key,
             hybrid_kem_cert=hybrid_kem_cert,
@@ -295,11 +295,11 @@ class NonSigningKeyCertsAndKeys:
         _ecc_cert, ecc_key = _load_cert_and_key(data, "ecc_cert", "ecc_key", key_pwd_field="ecc_key_pwd")
 
         obj = cls(
-            x25519_cert=_x25519_cert,  # type: ignore
+            x25519_cert=_x25519_cert,
             x25519_key=x25519_key,  # type: ignore
-            x448_cert=_x448_cert,  # type: ignore
+            x448_cert=_x448_cert,
             x448_key=x448_key,  # type: ignore
-            ecc_cert=_ecc_cert,  # type: ignore
+            ecc_cert=_ecc_cert,
             ecc_key=ecc_key,  # type: ignore
         )
         obj.validate()
@@ -425,15 +425,6 @@ class MockCAOPCertsAndKeys:
             )
 
         return cert
-
-
-@dataclass
-class SunHybridState:
-    """A simple class to store the state of the SunHybridHandler."""
-
-    sun_hybrid_certs: Dict[int, rfc9480.CMPCertificate] = field(default_factory=dict)
-    sun_hybrid_pub_keys: Dict[int, PublicKey] = field(default_factory=dict)
-    sun_hybrid_signatures: Dict[int, bytes] = field(default_factory=dict)
 
 
 @dataclass
