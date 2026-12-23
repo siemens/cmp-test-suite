@@ -92,10 +92,10 @@ def sign_data(  # noqa D417 undocumented-param
     if isinstance(hash_alg, hashes.HashAlgorithm):
         pass
     elif hash_alg is not None:
-        hash_alg = hash_name_to_instance(hash_alg)  # type: ignore
+        hash_alg = hash_name_to_instance(hash_alg)
 
     if isinstance(key, CompositeSigPrivateKey):
-        return key.sign(data=data, use_pss=use_rsa_pss, ctx=ctx)  # type: ignore
+        return key.sign(data=data, use_pss=use_rsa_pss, ctx=ctx)
 
     if isinstance(
         key,
@@ -715,7 +715,7 @@ def _verify_trad_signature(
                 signature,
                 data,
                 padding.PSS(mgf=padding.MGF1(hash_alg), salt_length=salt_length or hash_alg.digest_size),
-                hash_alg,  # type: ignore
+                hash_alg,
             )
         else:
             public_key.verify(signature, data, padding=padding.PKCS1v15(), algorithm=hash_alg)
@@ -1001,7 +1001,7 @@ def compute_sender_ecdh_mqv_one_pass_exchange(
     n = q_eu.curve.field.n
     h = q_eu.curve.field.h
 
-    sig_u = (ephemeral_value + avf(q_eu) * d_su_val) % n  # type: ignore
+    sig_u = (ephemeral_value + avf(q_eu) * d_su_val) % n
     point = (h * sig_u) * (public_key + avf(public_key) * public_key)
     point: Point
 

@@ -256,7 +256,6 @@ class TestCheckExtensions(unittest.TestCase):
         self.assertIsNotNone(extn, "Expected a SAN extension to be present.")
         der_data = extn["extnValue"].asOctets()
         san, rest = try_decode_pyasn1(der_data, rfc5280.GeneralNames())
-        san: rfc5280.GeneralNames
         self.assertEqual(rest, b"")
         self.assertEqual(str(san[0]["dNSName"]), "example.com")
         self.assertTrue(bool(extn["critical"]), "Expected the SAN extension to be critical.")
@@ -284,7 +283,6 @@ class TestCheckExtensions(unittest.TestCase):
         self.assertIsNotNone(extn, "Expected a SAN extension to be present.")
         der_data = extn["extnValue"].asOctets()
         san, rest = try_decode_pyasn1(der_data, rfc5280.GeneralNames())
-        san: rfc5280.GeneralNames
         self.assertEqual(rest, b"")
         self.assertEqual(str(san[0]["dNSName"]), "example.com")
         self.assertFalse(bool(extn["critical"]), "Expected the SAN extension to be not critical.")

@@ -115,7 +115,7 @@ def copy_csr(
             ),
             namedtype.NamedType(
                 "attributes",
-                univ.SetOf(componentType=rfc5652.Attribute()).subtype(  # type: ignore
+                univ.SetOf(componentType=rfc5652.Attribute()).subtype(
                     implicitTag=tag.Tag(tag.tagClassContext, tag.tagFormatSimple, 0)
                 ),
             ),
