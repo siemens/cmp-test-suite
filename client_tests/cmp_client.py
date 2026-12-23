@@ -13,9 +13,9 @@ openssl = """
 openssl cmp
  -cmd {{ cmd }}
  -server {{ server }}
- -subject {{ subject }}
  -secret {{ secret }}
  -ref {{ ref | default('NULL-DN') }}
+{% if subject %}-subject {{ subject }}{% endif %}
 {% if recipient %}-recipient {{ recipient }}{% endif %}
 {% if csr %}-csr {{ csr }}{% endif %}
 {% if newkey %}-newkey {{ newkey }}{% endif %}
