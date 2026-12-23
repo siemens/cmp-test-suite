@@ -9,7 +9,7 @@ https://datatracker.ietf.org/doc/draft-lamps-okubo-certdiscovery/
 """
 
 import logging
-from typing import List, Optional, Union
+from typing import List, Optional
 
 from pyasn1.codec.der import decoder, encoder
 from pyasn1.type import char, tag, univ
@@ -19,6 +19,7 @@ from robot.api.deco import keyword, not_keyword
 from pq_logic.hybrid_structures import OnRelatedCertificateDescriptor, RelatedCertificateDescriptor
 from pq_logic.tmp_oids import id_ad_certDiscovery, id_ad_relatedCertificateDescriptor
 from resources import certextractutils, certutils, compareutils, utils
+from resources.typingutils import Strint
 
 
 def _prepare_related_certificate_descriptor(
@@ -245,8 +246,8 @@ def validate_cert_discovery_cert(  # noqa: D417 Missing argument descriptions in
     verify_openssl: bool = True,
     crl_check: bool = False,
     verbose: bool = True,
-    timeout: Union[str, int] = 60,
-    fetch_timeout: Union[str, int] = 20,
+    timeout: Strint = 60,
+    fetch_timeout: Strint = 20,
     certs_dir: Optional[str] = None,
 ) -> rfc9480.CMPCertificate:
     """Validate a certificate using the certDiscovery access method.

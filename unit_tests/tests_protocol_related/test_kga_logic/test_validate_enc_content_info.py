@@ -25,7 +25,7 @@ class TestValidateEncryptedContentInfo(unittest.TestCase):
         )
 
         der_data = try_encode_pyasn1(enc_content_info)
-        self.enc_content_info: rfc5652.EncryptedContentInfo = try_decode_pyasn1(der_data,   # type: ignore
+        self.enc_content_info: rfc5652.EncryptedContentInfo = try_decode_pyasn1(der_data,
                                                      rfc5652.EncryptedContentInfo())[0]
 
     def test_validate_encrypted_content_info_valid(self):

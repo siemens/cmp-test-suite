@@ -512,7 +512,7 @@ def build_cert_chain_from_dir(  # noqa D417 undocumented-param
 
 @keyword(name="Validate CMP ExtendedKeyUsage")
 def validate_cmp_extended_key_usage(  # noqa D417 undocumented-param
-    cert: rfc9480.CMPCertificate, ext_key_usages: str, strictness: Union[str, int]
+    cert: rfc9480.CMPCertificate, ext_key_usages: str, strictness: Strint
 ):
     """Validate the `ExtendedKeyUsage` extension of a provided certificate object.
 
@@ -615,7 +615,7 @@ def _validate_key_usage(expected_usage: str, given_usage: rfc5280.KeyUsage, same
 
 @keyword(name="Validate KeyUsage")
 def validate_key_usage(  # noqa D417 undocumented-param
-    cert: rfc9480.CMPCertificate, key_usages: str, strictness: Union[str, int]
+    cert: rfc9480.CMPCertificate, key_usages: str, strictness: Strint
 ) -> None:
     """Validate the `KeyUsage` extension of a provided certificate object.
 
@@ -1649,7 +1649,7 @@ def check_ocsp_response_for_cert(  # noqa D417 undocumented-param
     ocsp_urls = ocsp_url or ocsp_url_found  # type: ignore
 
     if isinstance(ocsp_url, str):
-        ocsp_urls = [ocsp_url]  # type: ignore
+        ocsp_urls = [ocsp_url]
 
     ocsp_urls: List[str]
     for url in ocsp_urls:
@@ -1908,8 +1908,8 @@ def validate_if_certificate_is_revoked(  # noqa D417 undocumented-param
     ocsp_url: Optional[str] = None,
     crl_url: Optional[str] = None,
     crl_file_path: Optional[str] = None,
-    ocsp_timeout: Union[str, int] = 20,
-    crl_timeout: Union[str, int] = 20,
+    ocsp_timeout: Strint = 20,
+    crl_timeout: Strint = 20,
     allow_request_failure: bool = False,
     allow_ocsp_unknown: bool = False,
     allow_no_crl_urls: bool = False,
@@ -2082,7 +2082,7 @@ def validate_migration_certificate_key_usage(  # noqa: D417 Missing argument des
         if set(key_usage) & ml_dsa_disallowed:
             raise ValueError(f"ML-DSA keyUsage must not include: {ml_dsa_disallowed}")
 
-    if is_kem_public_key(public_key):
+    elif is_kem_public_key(public_key):
         ml_kem_allowed = {"keyEncipherment"}
         if set(key_usage) != ml_kem_allowed:
             raise ValueError(f"ML-KEM keyUsage must only contain: {ml_kem_allowed}.But got {key_usage}")
@@ -2352,11 +2352,10 @@ def is_ca_cert(cert: rfc9480.CMPCertificate) -> Optional[bool]:
     if extn is None:
         return None
 
-    basic_constraints, rest = asn1utils.try_decode_pyasn1(  # type: ignore
+    basic_constraints, rest = asn1utils.try_decode_pyasn1(
         extn["extnValue"],
         rfc5280.BasicConstraints(),
     )
-    basic_constraints: rfc5280.BasicConstraints
     if rest:
         raise BadAsn1Data("BasicConstraints")
 

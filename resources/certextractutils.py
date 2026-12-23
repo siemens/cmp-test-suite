@@ -263,10 +263,10 @@ def get_field_from_certificate(  # noqa D417 undocumented-param
         raise ValueError("The parsed `cert` had no value!")
 
     if query is not None:
-        out = asn1utils.get_asn1_value(cert, query="tbsCertificate." + query)  # type: ignore
+        out = asn1utils.get_asn1_value(cert, query="tbsCertificate." + query)
         if not out.isValue:  # type: ignore
             raise ValueError(f"Field '{query}' was not set in the certificate.")
-        return out  # type: ignore
+        return out
 
     # Choose to directly return the value of the digests as bytes.
     if extension == "ski":
@@ -316,10 +316,9 @@ def get_crl_dpn(
     if extn_val is None:
         return None
     crl_dp_pyasn1, _ = asn1utils.try_decode_pyasn1(
-        extn_val["extnValue"].asOctets(),  # type: ignore
+        extn_val["extnValue"].asOctets(),
         rfc5280.CRLDistributionPoints(),
     )
-    crl_dp_pyasn1: rfc5280.CRLDistributionPoints
     return crl_dp_pyasn1
 
 
@@ -341,8 +340,7 @@ def get_issuing_distribution_point(
     if extn_val is None:
         return None
     idp_pyasn1, _ = asn1utils.try_decode_pyasn1(
-        extn_val["extnValue"].asOctets(),  # type: ignore
+        extn_val["extnValue"].asOctets(),
         rfc5280.IssuingDistributionPoint(),
     )
-    idp_pyasn1: rfc5280.IssuingDistributionPoint
     return idp_pyasn1

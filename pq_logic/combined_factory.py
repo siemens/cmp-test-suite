@@ -350,9 +350,8 @@ class CombinedKeyFactory:
         :return: The loaded public key.
         """
         if isinstance(spki, bytes):
-            spki = try_decode_pyasn1(spki, rfc5280.SubjectPublicKeyInfo())[0]  # type: ignore
+            spki = try_decode_pyasn1(spki, rfc5280.SubjectPublicKeyInfo())[0]
 
-        spki: rfc5280.SubjectPublicKeyInfo
 
         oid = spki["algorithm"]["algorithm"]
 
