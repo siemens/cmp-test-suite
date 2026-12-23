@@ -1320,7 +1320,7 @@ def prepare_enc_key_for_popo(  # noqa D417 undocumented-param
         )
 
     else:
-        recip_info = parse_recip_info(recip_info)  # type: ignore
+        recip_info = parse_recip_info(recip_info)
 
     if version is None and recip_info:
         version = 0 if recip_info.getName() in ["ori", "pwri"] else 2
@@ -1460,7 +1460,7 @@ def _handle_kem_encapsulation(
     if public_key_recip:
         kem_pub_key = public_key_recip
     elif recip_cert is not None:
-        kem_pub_key = keyutils.load_public_key_from_spki(  # type: ignore
+        kem_pub_key = keyutils.load_public_key_from_spki(
             recip_cert["tbsCertificate"]["subjectPublicKeyInfo"]
         )
 
@@ -2014,7 +2014,7 @@ def _prepare_aes_warp_alg_id(
 @keyword(name="Prepare PasswordRecipientInfo")
 def prepare_password_recipient_info(  # noqa D417 undocumented-param
     password: Union[str, bytes],
-    version: Union[str, int] = 3,
+    version: Strint = 3,
     cek: Optional[bytes] = None,
     kdf_name: str = "pbkdf2",
     bad_encrypted_key: bool = False,
@@ -2162,8 +2162,7 @@ def is_cmsori_kem_other_info_decode_able(ukm_der: bytes) -> bytes:
     :return: The decoded `CMSORIforKEMOtherInfo` structure as bytes.
     :raises BadAsn1Data: If the provided data is not decode-able or had a remainder.
     """
-    try_decode, rest = asn1utils.try_decode_pyasn1(ukm_der, rfc9629.CMSORIforKEMOtherInfo())  # type: ignore
-    try_decode: rfc9629.CMSORIforKEMOtherInfo
+    try_decode, rest = asn1utils.try_decode_pyasn1(ukm_der, rfc9629.CMSORIforKEMOtherInfo())
 
     if rest:
         raise BadAsn1Data("CMSORIforKEMOtherInfo")

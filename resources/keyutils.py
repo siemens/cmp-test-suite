@@ -82,7 +82,16 @@ from resources.oidutils import (
     TRAD_STR_OID_TO_KEY_NAME,
 )
 from resources.suiteenums import KeySaveType
-from resources.typingutils import PrivateKey, PublicKey, SignKey, TradPrivateKey, TradSignKey, TradVerifyKey, VerifyKey
+from resources.typingutils import (
+    PrivateKey,
+    PublicKey,
+    SignKey,
+    Strint,
+    TradPrivateKey,
+    TradSignKey,
+    TradVerifyKey,
+    VerifyKey,
+)
 
 
 def save_key(  # noqa: D417 undocumented-params
@@ -124,7 +133,7 @@ def save_key(  # noqa: D417 undocumented-params
         data = key.private_bytes(
             encoding=encoding_,
             format=format_,
-            encryption_algorithm=encrypt_algo,  # type: ignore
+            encryption_algorithm=encrypt_algo,
         )
 
     elif isinstance(key, (MLKEMPrivateKey, MLDSAPrivateKey)) and save_old:
@@ -318,14 +327,14 @@ def generate_key(algorithm: str = "rsa", **params) -> PrivateKey:  # noqa: D417 
             algorithm,
             seed=params.get("seed"),  # type: ignore
             curve=params.get("curve"),
-        )  # type: ignore
+        )
 
     if algorithm == "bad_rsa_key":
         from cryptography.hazmat.bindings._rust import (  # pylint: disable=import-outside-toplevel
-            openssl as rust_openssl,  # type: ignore
+            openssl as rust_openssl,
         )
 
-        private_key = rust_openssl.rsa.generate_private_key(65537, 512)  # type: ignore
+        private_key = rust_openssl.rsa.generate_private_key(65537, 512)
 
     elif algorithm == "rsa":
         length = int(params.get("length", 2048))
@@ -527,8 +536,7 @@ def load_public_key_from_file(filepath: str) -> PublicKey:  # noqa: D417 for RF 
     """
     der_data = utils.load_and_decode_pem_file(filepath)
 
-    spki, rest = asn1utils.try_decode_pyasn1(der_data, rfc5280.SubjectPublicKeyInfo())  # type: ignore
-    spki: rfc5280.SubjectPublicKeyInfo
+    spki, rest = asn1utils.try_decode_pyasn1(der_data, rfc5280.SubjectPublicKeyInfo())
     if rest != b"":
         raise BadAsn1Data("SubjectPublicKeyInfo")
 
@@ -564,7 +572,7 @@ def load_public_key_from_spki(data: Union[bytes, rfc5280.SubjectPublicKeyInfo]) 
         if rest != b"":
             raise BadAsn1Data("SubjectPublicKeyInfo")
 
-    return pq_logic.combined_factory.CombinedKeyFactory.load_public_key_from_spki(spki=data)  # type: ignore
+    return pq_logic.combined_factory.CombinedKeyFactory.load_public_key_from_spki(spki=data)
 
 
 @not_keyword
@@ -870,7 +878,7 @@ def generate_different_public_key(  # noqa D417 undocumented-param
     length = None
     curve_name = None
     if isinstance(public_key, RSAEncapKey):
-        length = public_key._public_key.key_size  # type: ignore
+        length = public_key._public_key.key_size
     elif isinstance(public_key, RSAPublicKey):
         length = public_key.key_size
     elif isinstance(public_key, EllipticCurvePublicKey):
@@ -1261,7 +1269,7 @@ def _get_index(
 def modify_pq_stateful_sig_private_key(  # noqa: D417 undocumented-param
     key: PQHashStatefulSigPrivateKey,
     last_index: bool = False,
-    index: Optional[Union[str, int]] = None,
+    index: Optional[Strint] = None,
     used_index: bool = False,
 ) -> PQHashStatefulSigPrivateKey:
     """Modify a PQ stateful signature key index to exhaust its keys or reuse a used key.

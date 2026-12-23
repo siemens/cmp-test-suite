@@ -266,11 +266,11 @@ def _compare_pbmac1_parameters(
     try:
         dec_key_der_func, _ = decoder.decode(
             (param1["keyDerivationFunc"]["parameters"]),  # type: ignore
-            asn1Spec=rfc8018.PBKDF2_params(),  # type: ignore
+            asn1Spec=rfc8018.PBKDF2_params(),
         )
         dec_key_der_func2, _ = decoder.decode(
             (param2["keyDerivationFunc"]["parameters"]),  # type: ignore
-            asn1Spec=rfc8018.PBKDF2_params(),  # type: ignore
+            asn1Spec=rfc8018.PBKDF2_params(),
         )
     except pyasn1.error.PyAsn1Error:
         logging.info("Could not decode `PBKDF2_params` structure.")
@@ -331,7 +331,7 @@ def add_cert_to_pkimessage_used_by_protection(
         cert, private_key = certbuildutils.build_certificate(
             private_key=private_key,
         )
-        pki_message["extraCerts"] = cmputils.prepare_extra_certs([cert])  # type: ignore
+        pki_message["extraCerts"] = cmputils.prepare_extra_certs([cert])
 
     else:
         # The first certificate must be a CMP-protection Certificate.
@@ -393,7 +393,7 @@ def _compute_pbmac1_from_param(
             raise BadAsn1Data("PBKDF2_params")
 
     else:
-        pbkdf2_param = prot_params["keyDerivationFunc"]["parameters"]  # type: ignore
+        pbkdf2_param = prot_params["keyDerivationFunc"]["parameters"]
 
     if prot_params["messageAuthScheme"]["algorithm"] not in HMAC_OID_2_NAME:
         raise BadAlg(
@@ -401,7 +401,7 @@ def _compute_pbmac1_from_param(
             f"{may_return_oid_to_name(prot_params['messageAuthScheme']['algorithm'])} is not supported."
         )
 
-    hash_alg = HMAC_OID_2_NAME[prot_params["messageAuthScheme"]["algorithm"]].split("-")[1]  # type: ignore
+    hash_alg = HMAC_OID_2_NAME[prot_params["messageAuthScheme"]["algorithm"]].split("-")[1]
     pbkdf2_hash_alg = get_hash_from_oid(pbkdf2_param["prf"]["algorithm"]).split("-")[1]  # type: ignore
     if pbkdf2_hash_alg != hash_alg and enforce_lwcmp:
         raise LwCMPViolation(
@@ -698,11 +698,10 @@ def sign_rsa_pss_data_with_alg_id(
         salt_length = int(alg_id["parameters"]["saltLength"])
     elif isinstance(alg_id["parameters"], univ.Any):
         # TODO fix with unsafe param, for better negative testing in general.
-        params, _ = try_decode_pyasn1(  # type: ignore
+        params, _ = try_decode_pyasn1(
             alg_id["parameters"].asOctets(),
             rfc8017.RSASSA_PSS_params(),
         )
-        params: rfc8017.RSASSA_PSS_params
         salt_length = int(params["saltLength"])
 
     else:
@@ -754,7 +753,7 @@ def _compute_pkimessage_protection(
     sign_key = ensure_is_sign_key(private_key)
 
     if protection_type_oid == rfc5480.id_dsa_with_sha256 and isinstance(sign_key, dsa.DSAPrivateKey):
-        return cryptoutils.sign_data(data=data, key=sign_key, hash_alg="sha256")  # type: ignore
+        return cryptoutils.sign_data(data=data, key=sign_key, hash_alg="sha256")
 
     if sign_key is not None:
         return sign_data_with_alg_id(alg_id=alg_id, data=data, key=sign_key)
@@ -973,13 +972,13 @@ def patch_sender_and_sender_kid(
             "Protect PKIMessage did not patch the sender and senderKID field,because the `cert` parameter was absent!"
         )
     else:
-        sender_kid = certextractutils.get_field_from_certificate(cert, extension="ski")  # type: ignore
+        sender_kid = certextractutils.get_field_from_certificate(cert, extension="ski")
         if sender_kid is not None:
             pki_message = cmputils.patch_senderkid(pki_message, sender_kid)  # type: ignore
         else:
             logging.info("Certificate does not have a Subject Key Identifier (SKI) field!")
             if not pki_message["header"]["senderKID"].isValue:
-                cm = utils.get_openssl_name_notation(cert["tbsCertificate"]["subject"])  # type: ignore
+                cm = utils.get_openssl_name_notation(cert["tbsCertificate"]["subject"])
                 cm: str
                 pki_message = cmputils.patch_senderkid(pki_message=pki_message, sender_kid=cm.encode("utf-8"))
 
@@ -1108,14 +1107,14 @@ def protect_pkimessage(  # noqa: D417
 
     protection_value = _compute_pkimessage_protection(
         pki_message=pki_message,
-        password=password,  # type: ignore
+        password=password,
         private_key=private_key,
         shared_secret=shared_secret,  # type: ignore
-        peer=params.get("peer"),  # type: ignore
+        peer=params.get("peer"),
     )
 
     cert_chain = _prepare_certificate_chain(
-        cert,  # type: ignore
+        cert,
         certs_dir=certs_dir,
         cert_chain_path=cert_chain_fpath,
         cert_chain=params.get("cert_chain"),
@@ -1131,8 +1130,8 @@ def protect_pkimessage(  # noqa: D417
     elif not exclude_certs and private_key:
         add_cert_to_pkimessage_used_by_protection(
             pki_message=pki_message,
-            private_key=private_key,  # type: ignore
-            cert=cert,  # type: ignore
+            private_key=private_key,
+            cert=cert,
         )
 
     if bad_message_check:
@@ -1196,8 +1195,8 @@ def _verify_dh_based_protection(
 
     if not shared_secret:
         shared_secret = _perform_dh_based_mac_exchange(
-            private_key=private_key,  # type: ignore
-            public_key=public_key,  # type: ignore
+            private_key=private_key,
+            public_key=public_key,
             extra_certs=pki_message["extraCerts"],
         )
 
@@ -2126,8 +2125,7 @@ def compute_kem_based_mac_from_alg_id(
     :return: The computed MAC value.
     """
     if not isinstance(alg_id["parameters"], KemBMParameterAsn1):
-        parameters, rest = asn1utils.try_decode_pyasn1(alg_id["parameters"], KemBMParameterAsn1())  # type: ignore
-        parameters: KemBMParameterAsn1
+        parameters, rest = asn1utils.try_decode_pyasn1(alg_id["parameters"], KemBMParameterAsn1())
         if rest:
             raise BadAsn1Data("KemBMParameter")
     else:
@@ -3052,8 +3050,7 @@ def validate_orig_pkimessage(  # noqa D417 undocumented-param
     if val is None:
         raise BadRequest("The original PKIMessage was not found in the `generalInfo` field.")
 
-    orig_message, rest = try_decode_pyasn1(val, PKIMessagesTMP())  # type: ignore
-    orig_message: PKIMessagesTMP
+    orig_message, rest = try_decode_pyasn1(val, PKIMessagesTMP())
     if rest:
         raise BadMessageCheck("Original PKIMessage")
 

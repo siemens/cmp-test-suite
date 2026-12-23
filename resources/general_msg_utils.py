@@ -122,19 +122,17 @@ def validate_get_ca_certs(  # noqa D417 undocumented-param
     """
     validate_general_response(pki_message, expected_size=expected_size)
     genp_content: rfc9480.GenRepContent = pki_message["body"][pki_message["body"].getName()]
-    if len(genp_content) != expected_size:
-        logging.info("General Response: \n%s", genp_content.prettyPrint())
-
-        logging.info("Expected to get exactly one Response message but got: %s", len(genp_content))
-        return None
-
     value = cmputils.get_value_from_seq_of_info_value_field(genp_content, oid=rfc9480.id_it_caCerts)
     if value is None:
         logging.info("General Response: \n%s", genp_content.prettyPrint())
         raise ValueError("The CA did not contain the oid for `id-it-caCerts` as of Section 4.3.1 specified!")
 
-    if not value.isValue and must_be_present:
-        raise ValueError("The Server's response did not contain CA certificates.")
+    # RFC 9483 Section 4.3.1: the CA sends no content when no CA certificate is available.
+    if not value.isValue:
+        if must_be_present:
+            raise ValueError("The Server's response did not contain CA certificates.")
+        logging.info("The `caCerts` value was not present and is not required to be present.")
+        return None
 
     try:
         ca_certs, _ = decoder.decode(value, asn1Spec=rfc9480.CaCertsValue())
@@ -357,7 +355,7 @@ def check_controls_for_cert_temp(
 
     value = _get_type_inside_controls(controls, oid=rfc9480.id_regCtrl_algId)
     if value is not None:
-        _validate_id_reg_ctrl_alg_id(value.asOctets())  # type: ignore
+        _validate_id_reg_ctrl_alg_id(value.asOctets())
 
 
 def _validate_id_reg_ctrl_alg_id(value: bytes) -> None:
@@ -376,7 +374,8 @@ def _validate_id_reg_ctrl_alg_id(value: bytes) -> None:
         raise ValueError("The decoding of `AlgIdCtrl` structure had a remainder!")
 
     if alg_id["algorithm"] in {rfc9481.id_Ed448, rfc9481.id_Ed25519}:
-        if not alg_id["parameters"].isValue:
+        # RFC 8410 Section 3: the parameters MUST be absent.
+        if alg_id["parameters"].isValue:
             raise ValueError("The parameters field for `Ed448` and `Ed25519` must be absent.")
 
     elif alg_id["algorithm"] == rfc9481.rsaEncryption:
@@ -470,14 +469,15 @@ def validate_get_certificate_request_template(  # noqa D417 undocumented-param
         logging.info("General Response: \n%s", genp_content.prettyPrint())
 
         raise ValueError(
-            "The Server response did not contain the oid for `id-it-caCerts` as of Section 4.3.4 specified!"
+            "The Server response did not contain the oid for `id-it-certReqTemplate` as of Section 4.3.3 specified!"
         )
 
+    # RFC 9483 Section 4.3.3: the CA sends no content when it has no requirements.
     if not value.isValue:
-        if not must_be_present:
-            logging.info("No Requirements are available")
-        else:
+        if must_be_present:
             raise ValueError("The CertReqTemplate Response did not contain a value.")
+        logging.info("The `CertReqTemplate` value was not present and is not required to be present.")
+        return
 
     cert_req_temp, rest = decoder.decode(value, asn1Spec=rfc9480.CertReqTemplateValue())
 
@@ -796,7 +796,7 @@ def validate_current_crl(pki_message: PKIMessageTMP, expected_size: Strint = 1):
     """Validate the presence and structure of the `id-it-currentCRL` in a `PKIMessage`.
 
     Checks if the provided PKIMessage contains the 'id-it-currentCRL' value, as specified in
-    Rfc 9483, Section 4.3.1. It first verifies that the PKIMessage is a valid general response (`genp`) using
+    RFC 9483, Section 4.3.4. It first verifies that the PKIMessage is a valid general response (`genp`)
     and then it checks for the presence of the `id-it-currentCRL` OID in the response
     content. If found, it ensures that the `CurrentCRLValue` structure is valid.
 
@@ -824,7 +824,7 @@ def validate_current_crl(pki_message: PKIMessageTMP, expected_size: Strint = 1):
     val = cmputils.get_value_from_seq_of_info_value_field(genp_content, oid=rfc9480.id_it_currentCRL)
     if val is None:
         logging.info("General Response: \n%s", genp_content.prettyPrint())
-        raise ValueError("The CA did not contain the oid for `id-it-currentCRL` as Section 4.3.1 specified!")
+        raise ValueError("The CA did not contain the oid for `id-it-currentCRL` as Section 4.3.4 specified!")
 
     crl_list, rest = decoder.decode(val, rfc9480.CurrentCRLValue())
     if rest != b"":
@@ -861,6 +861,10 @@ def validate_general_response(  # noqa D417 undocumented-param
     genp_content: rfc9480.GenRepContent = pki_message["body"][body_name]
     if len(genp_content) != int(expected_size):
         logging.info("General Response: \n%s", genp_content.prettyPrint())
+        raise ValueError(
+            f"Expected the general response to contain {expected_size} `InfoTypeAndValue` element(s), "
+            f"but got {len(genp_content)}."
+        )
 
 
 # TODO maybe change to MUST prepare crl_update_retrieval by the user before hand.
@@ -1048,12 +1052,11 @@ def validate_ca_protocol_encr_cert(  # noqa D417 undocumented-param
         logging.info("The general response did not contain the ask for encryption certificate.")
         return None
 
-    ca_prot_cert, rest = try_decode_pyasn1(value.asOctets(), rfc9480.CAProtEncCertValue())  # type: ignore
+    ca_prot_cert, rest = try_decode_pyasn1(value.asOctets(), rfc9480.CAProtEncCertValue())
 
     if rest:
         raise BadAsn1Data("CAProtEncCertValue")
 
-    ca_prot_cert: rfc9480.CMPCertificate
 
     cert_chain = certutils.build_cert_chain_from_dir(
         ee_cert=ca_prot_cert, cert_chain_dir=cert_chain_dir, root_dir=trustanchors
@@ -1173,9 +1176,9 @@ def prepare_enc_key_pair_types_response(
 @not_keyword
 def prepare_unsupported_oids_response(oids: Union[Sequence[univ.ObjectIdentifier], OIDs]) -> rfc9480.InfoTypeAndValue:
     """Prepare the `InfoTypeAndValue` to respond with unsupported OIDs."""
-    oids_out = univ.SequenceOf(componentType=univ.ObjectIdentifier())  # type: ignore
+    oids_out = univ.SequenceOf(componentType=univ.ObjectIdentifier())
 
-    for entry in oids:  # type: ignore
+    for entry in oids:
         if entry not in ALL_KNOWN_OIDS_2_NAME:
             oids_out.append(entry)
 
@@ -1324,8 +1327,7 @@ def validate_preferred_sym_alg(  # noqa D417 undocumented-param
     if not data.isValue:
         raise ValueError("The general response did not contain the ask for preferred symmetric algorithm.")
 
-    alg_id, rest = try_decode_pyasn1(data.asOctets(), rfc9480.AlgorithmIdentifier())  # type: ignore
-    alg_id: rfc9480.AlgorithmIdentifier
+    alg_id, rest = try_decode_pyasn1(data.asOctets(), rfc9480.AlgorithmIdentifier())
     if rest:
         raise BadAsn1Data("AlgorithmIdentifier")
 
@@ -1720,8 +1722,7 @@ def validate_genp_kem_ct_info(  # noqa: D417 Missing argument description in the
     if not value.isValue:
         raise ValueError("The KEMCiphertextInfo value was absent.")
 
-    kem_ct_info, rest = try_decode_pyasn1(value.asOctets(), KemCiphertextInfoAsn1())  # type: ignore
-    kem_ct_info: KemCiphertextInfoAsn1
+    kem_ct_info, rest = try_decode_pyasn1(value.asOctets(), KemCiphertextInfoAsn1())
 
     if rest != b"":
         raise BadAsn1Data("KEMCiphertextInfo")
