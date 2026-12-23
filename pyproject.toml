@@ -45,8 +45,13 @@ pq = [
     # Install with: uv sync --extra pq
     # Upstream liboqs-python includes StatefulSignature since 0.16; on first import it builds
     # liboqs with stateful-signature key generation into $OQS_INSTALL_PATH (default ~/_oqs).
-    "liboqs-python==0.16.0.2",
+    "liboqs-python==0.17.0",
 ]
+
+# liboqs 0.17 leaves Classic McEliece out of its default build. This fork of liboqs-python adds
+# the flag to the wrapper's automatic build. Only uv reads this; pip installs the PyPI wrapper.
+[tool.uv.sources]
+liboqs-python = { git = "https://github.com/Guiliano99/liboqs-python-stateful-sig.git", rev = "618cefd7924aff97810747f8c95ada7681502931" }
 
 [dependency-groups]
 dev = [

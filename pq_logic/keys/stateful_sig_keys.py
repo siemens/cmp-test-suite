@@ -1024,9 +1024,10 @@ class HSSPublicKey(PQHashStatefulSigPublicKey):
         """Return whether ops-backed verification is supported for this key.
 
         The ops provider only exposes SHA-2 based parameter sets, so SHAKE
-        variants must fall back to the software verifier.
+        variants must fall back to the software verifier. So do multi-level keys:
+        liboqs 0.17 rejects their signatures under the one-level name.
         """
-        return self.name in LIBOQS_LMS_NAME_BY_ALG and self.levels < 9
+        return self.levels == 1 and self.name in LIBOQS_LMS_NAME_BY_ALG
 
     def get_leaf_index(self, signature: bytes) -> int:
         """Extract the leaf index from the HSS signature."""
