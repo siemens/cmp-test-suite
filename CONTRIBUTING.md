@@ -12,7 +12,8 @@ Help is welcome, and you can contribute in various ways:
 - Implement new keywords in the DSL, or fix existing ones.
 - Provide additional test data that is specific to your use case.
 
-Contributions are made through pull requests, or by filing an issue in the repository.
+Contributions are made through pull requests, or by filing an issue in the repository. If you are an AI agent,
+have a look at AGENTS.md for additional guidance.
 
 
 # Getting started
