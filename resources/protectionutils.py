@@ -166,8 +166,7 @@ def _compare_pbm_parameters(
         `parameters` field of the `protectionAlg`.
     :param allow_null: If True, allows `parameters` fields in `owf` and `mac` to be either unset
         or set to NULL in `param2`.
-    :param same_salt: A flag to indicate if the salt values in both parameters must match exactly.
-        If `False`, the salt values may be the same or different.
+    :param same_salt: Require exact salt matches if True; otherwise salts may differ.
     :return: True if all components match; False otherwise.
     """
     try:
@@ -176,8 +175,6 @@ def _compare_pbm_parameters(
         logging.info("Could not decode `PBMParameter` structure.")
         return False
 
-    # The parameters should stay constant within a PKI management operation (RFC 9483 Section 4.1.5),
-    # so the same salt is always allowed.
     if same_salt and param1["salt"].asOctets() != param2["salt"].asOctets():  # type: ignore
         return False
 
@@ -205,8 +202,7 @@ def _compare_pbkdf2_parameters(
     :param param2: The second `PBKDF2Params` structure to compare.
     :param allow_null: If True, allows `parameters` fields for `prf` and `salt` `otherSource`
         to be NULL instead of absent.
-    :param same_salt: A flag to indicate if the salt value must be the same. If `False`, the salt value may
-        be the same or different.
+    :param same_salt: Require exact salt matches if True; otherwise salts may differ.
     :return: True if all components match; False otherwise.
     """
     logging.info("Comparing PBKDF2Params:")
@@ -218,8 +214,6 @@ def _compare_pbkdf2_parameters(
         return False
 
     if param2["salt"].getName() == "specified":
-        # The parameters should stay constant within a PKI management operation (RFC 9483 Section 4.1.5),
-        # so the same salt is always allowed.
         if same_salt and param1["salt"]["specified"] != param2["salt"]["specified"]:
             return False
 
@@ -250,8 +244,7 @@ def _compare_pbmac1_parameters(
         `parameters` field of the `protectionAlg`.
     :param allow_null: If True, allows `parameters` fields in `keyDerivationFunc` and
         `messageAuthScheme` to be either unset or set to NULL in `param2`.
-    :param same_salt: A flag to indicate if the salt value must be the same. If `False`, the salt value may
-        be the same or different.
+    :param same_salt: Require exact salt matches if True; otherwise salts may differ.
     :return: True if all components match; False otherwise.
     """
     logging.info("Comparing PBMAC1 `parameters`:")
@@ -1590,8 +1583,7 @@ def mac_protection_algorithms_must_match(  # noqa D417 undocumented-param
         - `response`: The server's PKI response message containing the protection algorithm received.
         - `pkiconf`: An optional PKIMessage for verifying additional protection algorithm
             parameters against the response message. Defaults to `None`.
-        - `same_salt`: Indicates whether the salt value has to be the same.
-            If set to `False`, it may be the same or different. Defaults to `False`.
+        - `same_salt`: Require exact salt matches if True; otherwise salts may differ (default).
         - `allow_null`: Indicates whether `NULL` is accepted instead of absent parameters. Defaults to `True`.
         - `strict`: Indicates whether all messages have to be MAC protected. If `False`, only checks
             that both messages use MAC protection, not necessarily the same algorithm. Defaults to `True`.
