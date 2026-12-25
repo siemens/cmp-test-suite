@@ -331,16 +331,14 @@ def prepare_oob_cert_hash(  # noqa: D417 Missing argument descriptions in the do
 
     oob_cert_hash = rfc9480.OOBCertHash()
     oob_cert_hash["hashAlg"]["algorithm"] = sha_alg_name_to_oid(hash_alg)
-    oob_cert_hash["certId"] = rfc9480.CertId()
-    oob_cert_hash["certId"]["issuer"] = ca_cert["tbsCertificate"]["issuer"]
+    oob_cert_hash["certId"]["issuer"]["directoryName"]["rdnSequence"] = ca_cert["tbsCertificate"]["issuer"][
+        "rdnSequence"
+    ]
     oob_cert_hash["certId"]["serialNumber"] = ca_cert["tbsCertificate"]["serialNumber"]
 
     oob_cert_hash["hashVal"] = univ.BitString.fromOctetString(sig)
 
     return oob_cert_hash
-
-
-# TODO add unit test for this function
 
 
 @keyword(name="Validate OOBCertHash")
@@ -369,16 +367,20 @@ def validate_oob_cert_hash(  # noqa: D417 Missing argument descriptions in the d
     if hash_name is None:
         raise BadAlg("Invalid hash algorithm inside the `OOBCertHash`")
 
-    sig = compute_hash(hash_name, encoder.encode(oob_cert_hash))
+    sig = compute_hash(hash_name, encoder.encode(ca_cert))
 
     if sig != oob_cert_hash["hashVal"].asOctets():
         raise ValueError("Invalid OOB cert hash")
 
-    if ca_cert["tbsCertificate"]["issuer"] != oob_cert_hash["certId"]["issuer"]:
-        raise ValueError("Invalid OOB cert issuer")
+    if oob_cert_hash["certId"].isValue:
+        issuer = oob_cert_hash["certId"]["issuer"]
+        if issuer.getName() != "directoryName" or (
+            issuer["directoryName"]["rdnSequence"] != ca_cert["tbsCertificate"]["issuer"]["rdnSequence"]
+        ):
+            raise ValueError("Invalid OOB cert issuer")
 
-    if ca_cert["tbsCertificate"]["serialNumber"] != oob_cert_hash["certId"]["serialNumber"]:
-        raise ValueError("Invalid OOB cert serial number")
+        if ca_cert["tbsCertificate"]["serialNumber"] != oob_cert_hash["certId"]["serialNumber"]:
+            raise ValueError("Invalid OOB cert serial number")
 
     # Validate as of rfc4210bis-15 Section 5.2.5. Out-of-band root CA Public Key:
     #
