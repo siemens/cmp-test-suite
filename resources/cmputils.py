@@ -3598,6 +3598,7 @@ def build_cert_conf(  # noqa D417 undocumented-param
         - `status`: The status of the certificate (e.g., "accepted" or "rejected"). Defaults to "accepted".
         - `exclude_fields`: A comma-separated list of field names to omit from the PKIMessage header.
         - `hash_alg`: The hash algorithm to use for calculating the certificate hash. Defaults to `None`.
+        Included in `CertStatus.hashAlg` when `pvno=3`.
         - `cert_hash`: The hash of the certificate, if already computed. Defaults to `None`.
         - `cert_status`: An optional `CertStatus` object representing the status of the certificate.
         If not provided, one will be generated.
@@ -3629,7 +3630,7 @@ def build_cert_conf(  # noqa D417 undocumented-param
     --------
     | ${cert_conf_msg}= | Build Cert Conf | cert=${certificate} |
     | ${cert_conf_msg}= | Build Cert Conf | cert_hash=${hash_bytes} |
-    | ${cert_conf_msg}= | Build Cert Conf | cert=${certificate} | status="rejected" | hash_alg=sha512 |
+    | ${cert_conf_msg}= | Build Cert Conf | cert=${certificate} | status="rejected" | hash_alg=sha512 | pvno=3 |
     | ${cert_conf_msg}= | Build Cert Conf | cert=${certificate} | transaction_id=${trans_id} | implicit_confirm=True |
 
     """
@@ -3646,7 +3647,11 @@ def build_cert_conf(  # noqa D417 undocumented-param
 
     if cert_status is None:
         cert_status = prepare_certstatus(
-            cert_hash=cert_hash, cert_req_id=params.get("cert_req_id", 0), status=status, status_info=status_info
+            cert_hash=cert_hash,
+            cert_req_id=params.get("cert_req_id", 0),
+            status=status,
+            status_info=status_info,
+            hash_alg=hash_alg if int(params.get("pvno", 2)) == 3 else None,
         )
 
     pki_body = rfc9480.PKIBody()
