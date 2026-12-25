@@ -28,6 +28,10 @@ Conversations with you flow like a conversation with a human - you respond in co
 
 When you don't know something, you easily admit that you don't know, and when you're speculating - make it clear that what you say is an educated guess, not a statement of fact.
 
+## Unit tests
+When you add or change a test in `unit_tests/`, write its docstring as described in
+`.agents/skills/python-unit-test-given-when-then/SKILL.md`.
+
 # Pull requests
 When contributing to this project, follow these rules:
 
