@@ -65,14 +65,12 @@ class TestBuildCertConf(unittest.TestCase):
             "The certHash should match the SHA-512 hash of the certificate.",
         )
 
-    def test_build_cert_conf_with_cert_with_no_hash_alg(self):
-        """
-        GIVEN a certificate lacking a specified hash algorithm. (was signed by Ed25519)
-        WHEN attempting to build a PKIMessage with this certificate.
-        THEN a ValueError should be raised, as the certificate cannot be hashed without a defined hash algorithm.
-        """
-        with self.assertRaises(ValueError):
-            build_cert_conf(cert=self.no_hash_alg_cert, pvno=3, sender=self.sender, recipient=self.recipient)
+    def test_build_cert_conf_with_ed25519_certificate(self):
+        """RFC 9481 section 3.3 specifies SHA-512 for Ed25519 certificate hashes."""
+        message = build_cert_conf(cert=self.no_hash_alg_cert, pvno=3, sender=self.sender, recipient=self.recipient)
+        digest = hashes.Hash(hashes.SHA512())
+        digest.update(encode_to_der(self.no_hash_alg_cert))
+        self.assertEqual(message["body"]["certConf"][0]["certHash"].asOctets(), digest.finalize())
 
     def test_build_cert_conf_with_cert_hash(self):
         """
