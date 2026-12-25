@@ -128,6 +128,20 @@ class TestPKIMessageProtection(unittest.TestCase):
         protected_msg = protect_pkimessage(pki_message=self.pki_message, protection="pbmac1", password=PASSWORD)
         verify_pkimessage_protection(pki_message=protected_msg, password=PASSWORD)
 
+    def test_pbmac1_default_key_length(self):
+        """
+        GIVEN a PKIMessage without protection and no length for the PBKDF2 key.
+        WHEN PBMAC1 protection is applied.
+        THEN the key is as long as the output of the HMAC's hash algorithm.
+        """
+        for hash_alg, length in (("sha256", 32), ("sha384", 48), ("sha512", 64)):
+            with self.subTest(hash_alg=hash_alg):
+                msg = protect_pkimessage(
+                    pki_message=self.pki_message, protection="pbmac1", password=PASSWORD, hash_alg=hash_alg
+                )
+                kdf_alg_id = msg["header"]["protectionAlg"]["parameters"]["keyDerivationFunc"]
+                self.assertEqual(int(kdf_alg_id["parameters"]["keyLength"]), length)
+
     def test_pbmac1_based_mac_protection_and_verify_different_password(self):
         """
         GIVEN a PKIMessage and a password for PBMAC1 protection.
