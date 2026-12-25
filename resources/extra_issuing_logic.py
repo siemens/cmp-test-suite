@@ -291,6 +291,8 @@ def validate_kemri_rid_for_encrypted_cert(  # noqa D417 undocumented-param
        - `key`: The KEM key to prepare the expected SubjectKeyIdentifier value. Defaults to `None`.
        - `issuer`: The issuer name to validate against in openssl notation (e.g. `CN=Test-CA`). Defaults to `None`.
        - `serial_number`: The serial number to validate against. Defaults to `None`.
+       - `cert`: The decrypted certificate; its SubjectKeyIdentifier extension or issuer and serial number is
+       expected, as the `rid` uses. Defaults to `None`.
        - `cert_number`: The certificate number to validate against. Defaults to `0`.
 
     Raises:
@@ -333,6 +335,8 @@ def validate_kemri_rid_for_encrypted_cert(  # noqa D417 undocumented-param
 
     if key is not None:
         expected_rid = envdatautils.prepare_recipient_identifier(key=key)
+    elif cert is not None and rid_name == "subjectKeyIdentifier":
+        expected_rid = envdatautils.prepare_recipient_identifier(cert=cert)
     elif issuer is not None and serial_number is not None or cert is not None:
         issuer_and_ser = certbuildutils.prepare_issuer_and_serial_number(
             serial_number=serial_number, issuer=issuer, cert=cert
