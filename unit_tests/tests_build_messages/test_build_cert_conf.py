@@ -55,6 +55,7 @@ class TestBuildCertConf(unittest.TestCase):
         pki_msg = de_and_encode_pkimessage(pki_message)
         self.assertEqual(get_cmp_message_type(pki_msg), "certConf", "CMP message type should be 'certConf'.")
         self.assertEqual(pki_msg["header"]["pvno"], 3, "Protocol version (pvno) should be set to 3.")
+        self.assertEqual(str(pki_msg["body"]["certConf"][0]["hashAlg"]["algorithm"]), "2.16.840.1.101.3.4.2.3")
 
         digest = hashes.Hash(hashes.SHA512())
         digest.update(encode_to_der(self.cert))
@@ -88,6 +89,16 @@ class TestBuildCertConf(unittest.TestCase):
             cert_hash,
             "The certHash should match the provided cert_hash value.",
         )
+        self.assertEqual(str(pki_message["body"]["certConf"][0]["hashAlg"]["algorithm"]), "2.16.840.1.101.3.4.2.3")
+
+    def test_version2_digest_override_omits_hashalg(self):
+        """Keep constructing CMP v2 negative-test messages without the v3 field."""
+        message = cmputils.build_cert_conf(self.cert, hash_alg="sha512", pvno=2)
+        self.assertFalse(message["body"]["certConf"][0]["hashAlg"].isValue)
+
+    def test_version2_default_digest_omits_hashalg(self):
+        message = cmputils.build_cert_conf(self.cert, hash_alg="sha256", pvno=2)
+        self.assertFalse(message["body"]["certConf"][0]["hashAlg"].isValue)
 
     def test_build_cert_conf_with_cert_status(self):
         """
@@ -99,6 +110,7 @@ class TestBuildCertConf(unittest.TestCase):
         cert_hash = b"A" * 16
         cert_status = prepare_certstatus(cert_hash=cert_hash, hash_alg="sha512")
         pki_message = cmputils.build_cert_conf(cert_status=cert_status, cert_req_id=0, hash_alg="sha256", pvno=3)
+        self.assertEqual(str(pki_message["body"]["certConf"][0]["hashAlg"]["algorithm"]), "2.16.840.1.101.3.4.2.3")
 
         self.assertEqual(
             pki_message["body"]["certConf"][0]["certHash"],
