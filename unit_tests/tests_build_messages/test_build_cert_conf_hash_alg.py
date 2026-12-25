@@ -67,7 +67,8 @@ class TestCertConfHashAlgByVersion(unittest.TestCase):
         self.assertTrue(status["certHash"].isValue)  # certHash must still be present
         with self.assertRaises(BadCertId):
             _ = build_pki_conf_from_cert_conf(cert_conf, issued_certs=[self.cert])
-        _ = build_pki_conf_from_cert_conf(cert_conf, issued_certs=[self.cert], hash_alg="sha256")
+        with self.assertRaises(BadCertId):
+            build_pki_conf_from_cert_conf(cert_conf, issued_certs=[self.cert], hash_alg="sha256")
 
     def test_v3_with_hash_alg_sets_hashAlg(self):
         """
