@@ -3145,7 +3145,7 @@ def _process_cert_hash_alg(
     :param entry: The CertStatus entry to process.
     :param pvno: The protocol version number.
     :param issued_cert: The issued certificate to process.
-    :param hash_alg: The hash algorithm to use for signing the certificate. Defaults to `None`.
+    :param hash_alg: An optional expected certificate digest; a mismatch is rejected.
     :param ca_cert: The CA certificate to use for determining the hash algorithm. Defaults to `None`.
     :return: The hash algorithm to use.
     :raises BadCertId: If no hash algorithm is found.
@@ -3161,11 +3161,9 @@ def _process_cert_hash_alg(
         tmp_hash_alg = keyutils.get_digest_alg_for_cmp(issued_cert["tbsCertificate"]["signature"], ca_cert)
 
     if tmp_hash_alg != hash_alg and hash_alg is not None:
-        logging.warning("The provided hash algorithm does not match the one in the CertConf message.")
-        logging.warning("The hash algorithm in the CertConf message is: %s", tmp_hash_alg)
-        logging.warning("The provided hash algorithm is: %s ", hash_alg)
+        raise BadCertId("The configured certificate hash algorithm does not match the CertConf algorithm.")
 
-    hash_alg = hash_alg or tmp_hash_alg
+    hash_alg = tmp_hash_alg
 
     if hash_alg is None:
         raise BadCertId(
@@ -3200,7 +3198,7 @@ def build_pki_conf_from_cert_conf(  # noqa: D417 Missing argument descriptions i
     **kwargs:
     --------
         - additional values to set for the header.
-        - `hash_alg`: The hash algorithm to use for signing the certificate. Defaults to `sha256`.
+        - `hash_alg`: An optional expected certificate digest; a mismatch is rejected.
         - `use_fresh_nonce`: Whether to use a fresh sender nonce. Defaults to `True`.
 
     Returns:
