@@ -3598,10 +3598,10 @@ def build_cert_conf(  # noqa D417 undocumented-param
         - `status`: The status of the certificate (e.g., "accepted" or "rejected"). Defaults to "accepted".
         - `exclude_fields`: A comma-separated list of field names to omit from the PKIMessage header.
         - `hash_alg`: The hash algorithm to use for calculating the certificate hash. Defaults to `None`.
-        Included in `CertStatus.hashAlg` when `pvno=3`.
+        Included in a generated `CertStatus.hashAlg` when `pvno=3`; ignored if `cert_status` is provided.
         - `cert_hash`: The hash of the certificate, if already computed. Defaults to `None`.
         - `cert_status`: An optional `CertStatus` object representing the status of the certificate.
-        If not provided, one will be generated.
+        If provided, it is used unchanged, including its hash algorithm; otherwise, one will be generated.
         - `status_info`: Additional status information as a `PKIStatusInfo` object.
 
     `**params`: Additional parameters for customizing the `PKIHeader`:
