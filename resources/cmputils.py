@@ -2989,7 +2989,7 @@ def calculate_cert_hash(  # noqa D417 undocumented-param
     Raises:
     ------
         - `ValueError`: If no hash algorithm can be determined from the certificate and none is provided. \
-        (The certificate was signed as an example by "ed25519" private key.)
+        Unsupported signature algorithms require an explicit hash algorithm.
 
     Examples:
     --------
@@ -2998,16 +2998,15 @@ def calculate_cert_hash(  # noqa D417 undocumented-param
     | ${cert_hash}= | Calculate Cert Hash | cert=${certificate} | different_hash=True |
 
     """
-    sig_algorithm = cert["signatureAlgorithm"]["algorithm"]
     if different_hash:
-        hash_alg = oid_mapping.get_hash_from_oid(sig_algorithm, only_hash=True)
+        hash_alg = keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"])
         if hash_alg == "sha256":
             hash_alg = "sha512"
         else:
             hash_alg = "sha256"
 
     if hash_alg is None:
-        hash_alg = oid_mapping.get_hash_from_oid(sig_algorithm, only_hash=True)
+        hash_alg = keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"])
 
     if hash_alg is None:
         raise ValueError(
@@ -3081,8 +3080,7 @@ def prepare_certstatus(  # noqa D417 undocumented-param
         cert_status["hashAlg"]["algorithm"] = oid_mapping.sha_alg_name_to_oid(hash_alg)
 
     if hash_alg is None and cert is not None:
-        sig_algorithm = cert["signatureAlgorithm"]["algorithm"]
-        hash_alg = oid_mapping.get_hash_from_oid(sig_algorithm, only_hash=True)
+        hash_alg = keyutils.get_digest_alg_for_cmp(cert["signatureAlgorithm"])
         if different_hash:
             if hash_alg == "sha256":
                 hash_alg = "sha512"
