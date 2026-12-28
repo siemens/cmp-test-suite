@@ -66,7 +66,11 @@ class TestBuildCertConf(unittest.TestCase):
         )
 
     def test_build_cert_conf_with_ed25519_certificate(self):
-        """RFC 9481 section 3.3 specifies SHA-512 for Ed25519 certificate hashes."""
+        """
+        GIVEN an Ed25519-signed certificate.
+        WHEN building a CMP v3 certConf without an explicit hash algorithm.
+        THEN certHash should use SHA-512 as required by RFC 9481 section 3.3.
+        """
         message = build_cert_conf(cert=self.no_hash_alg_cert, pvno=3, sender=self.sender, recipient=self.recipient)
         digest = hashes.Hash(hashes.SHA512())
         digest.update(encode_to_der(self.no_hash_alg_cert))

@@ -21,6 +21,11 @@ class TestCertConfDigestDefaults(unittest.TestCase):
         cls.cert = parse_certificate(load_and_decode_pem_file("data/unittest/ca2_cert_rsa.pem"))
 
     def test_implicit_signature_digests(self):
+        """
+        GIVEN certificate fixtures with EdDSA, ML-DSA, or SLH-DSA signature algorithm OIDs.
+        WHEN calculating certHash or preparing a CertStatus without an explicit hash algorithm.
+        THEN the existing CMP digest defaults should be used and hashAlg should be omitted.
+        """
         defaults = [(rfc9481.id_Ed25519, "sha512"), (rfc9481.id_Ed448, "shake256")]
         defaults += [(univ.ObjectIdentifier(f"2.16.840.1.101.3.4.3.{i}"), "sha512") for i in range(17, 20)]
         defaults += [
@@ -44,6 +49,11 @@ class TestCertConfDigestDefaults(unittest.TestCase):
                 self.assertFalse(status["hashAlg"].isValue)
 
     def test_different_hash_uses_a_different_digest(self):
+        """
+        GIVEN an Ed25519-signed certificate whose default digest is SHA-512.
+        WHEN calculating certHash or preparing a CertStatus with different_hash=True.
+        THEN SHA-256 should be used and the CertStatus should identify that digest in hashAlg.
+        """
         cert = parse_certificate(load_and_decode_pem_file("data/unittest/root_cert_ed25519.pem"))
         expected = oid_mapping.compute_hash("sha256", encoder.encode(cert))
         self.assertEqual(cmputils.calculate_cert_hash(cert, different_hash=True), expected)
@@ -52,6 +62,11 @@ class TestCertConfDigestDefaults(unittest.TestCase):
         self.assertEqual(status["hashAlg"]["algorithm"], oid_mapping.sha_alg_name_to_oid("sha256"))
 
     def test_explicit_digest_is_preserved(self):
+        """
+        GIVEN a certificate signed using SHA-256.
+        WHEN calculating certHash or preparing a CertStatus with an explicit SHA-384 digest.
+        THEN the supplied SHA-384 digest should be used.
+        """
         expected = oid_mapping.compute_hash("sha384", encoder.encode(self.cert))
         self.assertEqual(cmputils.calculate_cert_hash(self.cert, hash_alg="sha384"), expected)
         status = cmputils.prepare_certstatus(cert=self.cert, hash_alg="sha384")
