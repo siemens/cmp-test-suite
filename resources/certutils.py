@@ -1640,7 +1640,7 @@ def check_ocsp_response_for_cert(  # noqa D417 undocumented-param
         raise ValueError("Invalid expected status. Must be one of 'good', 'revoked', or 'unknown'")
 
     if must_be_present is None:
-        must_be_present = True if ocsp_url is not None else False
+        must_be_present = ocsp_url is None
 
     req, ocsp_url_found = create_ocsp_request(
         cert=cert, ca_cert=issuer, hash_alg=hash_alg, must_be_present=must_be_present
@@ -1970,6 +1970,7 @@ def validate_if_certificate_is_revoked(  # noqa D417 undocumented-param
                     timeout=ocsp_timeout,
                     expected_status="good",
                     allow_request_failure=allow_request_failure,
+                    must_be_present=False,  # Without an OCSP URL, the CRL check below decides.
                     allow_unknown_status=allow_ocsp_unknown,
                 )
             except ValueError as err:
