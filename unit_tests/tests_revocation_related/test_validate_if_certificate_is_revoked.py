@@ -111,6 +111,24 @@ class TestValidateIfCertificateIsRevoked(unittest.TestCase):
 
         validate_if_certificate_is_revoked(self.cert, ca_cert=self.ca_cert)
 
+    @patch("resources.certutils._post_ocsp_request")
+    @patch("requests.get")
+    def test_cert_without_ocsp_url_uses_crl(self, mock_requests_get, mock_post_ocsp):
+        """
+        GIVEN a certificate with a CRL distribution point, but without an OCSP URL
+        WHEN validating revocation status,
+        THEN only the CRL should be checked.
+        """
+        cert = parse_certificate(load_and_decode_pem_file("data/unittest/bare_certificate.pem"))
+        cert["tbsCertificate"]["extensions"].append(self.cert["tbsCertificate"]["extensions"][-1])
+
+        mock_requests_get.return_value.status_code = 200
+        mock_requests_get.return_value.content = build_crl_crypto_lib(self.ca_key, self.ca_cert, self.leaf_cert)
+
+        validate_if_certificate_is_revoked(cert, ca_cert=self.ca_cert)
+        mock_post_ocsp.assert_not_called()
+        mock_requests_get.assert_called()
+
 
 
 
